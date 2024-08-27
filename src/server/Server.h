@@ -18,6 +18,7 @@ class Server{
         int sFd;
         int addrlen;
         vector<thread> cThreads;
+        struct sAddr_in adress;
     /*
         Estos métodos son privados dado que el servidor 
         será el único que los utilice internamente.
