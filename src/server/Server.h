@@ -5,10 +5,11 @@
 #ifndef SERVER_H
 #define SERVER_H
 
-#include <string>
-#include <thread>
-#include <vector>
-#include <netinet/in.h>
+
+#include <thread> //Permite hilos
+#include <vector> //Estructura dinámica para los clientes
+#include <sys/socket.h> //Operaciones básicas con sockets
+#include <netinet/in.h> //Estructura sockaddr_in
 
 using namespace std;
 
@@ -16,17 +17,17 @@ class Server{
     private:
         int port;
         int sFd;
-        int addrlen;
-        vector<thread> cThreads;
-        struct sAddr_in adress;
+        int addrLen;
+        struct sockaddr_in address;
+        vector<thread> clients;
+
     /*
         Estos métodos son privados dado que el servidor 
         será el único que los utilice internamente.
     */
-
         void setupSocket();
-        void acceptClient();
-        void handleClient();
+        void acceptClients();
+        void handleClient(int clientSocket);
 
     public:
     //Constructor, destructor y metodo de inicialización
@@ -35,3 +36,5 @@ class Server{
 
         void start();
 }
+
+#endif
