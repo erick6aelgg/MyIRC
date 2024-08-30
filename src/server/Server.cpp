@@ -137,7 +137,7 @@ void Server::broadcastMessage(const string& message, const ClientInfo& clientInf
 
 /*
     Implementación de handlejson
-    
+    Para leer el json recibido y generar una respuesta de ser necesario
 */
 void Server::handleJson(const string& message, ClientInfo& clientInfo){
     try{
@@ -152,7 +152,7 @@ void Server::handleJson(const string& message, ClientInfo& clientInfo){
         }else if(type == "TEXT"){
             //Falta implementar
         }else if(type == "PUBLIC_TEXT"){
-            //Falta implementar
+            handlePublicText(jason, clientInfo);
         }else if(type == "NEW_ROOM"){
             //Falta implementar
         }else if(type == "INVITE"){
@@ -164,9 +164,11 @@ void Server::handleJson(const string& message, ClientInfo& clientInfo){
         }else if(type == "LEAVE_ROOM"){
             //Falta implementar
         }else if(type == "DISCONNECT"){
-            //Falta implementar
+            //Falta implementar caso "LEFT_ROOM"
+            handleDisconnect(jason, clientInfo);
         }
     }catch(const json::exception& e){
+        //cout<< e.what() <<" From: " << clientInfo.socket << ", " << clientInfo.userName << endl;
         json notDefined;
         notDefined["type"] = "RESPONSE";
         notDefined["operation"] = "INVALID";
@@ -179,10 +181,11 @@ void Server::handleJson(const string& message, ClientInfo& clientInfo){
     Implementación de handleIdentify
     Genera mensajes para responder a la solicitud de identificación
 */
-void Server::handleIdentify(const json& jason, ClientInfo& clientInfo){
+void Server::handleIdentify(const json& jason, ClientInfo& clientInfo){    
     string username = jason["username"];
     string message;
     {
+        //Verifica que el username sea único
         lock_guard<mutex> losck(mtx);
         for(ClientInfo ci : clientsInfos){
             if(ci.userName == username){
@@ -196,18 +199,45 @@ void Server::handleIdentify(const json& jason, ClientInfo& clientInfo){
                 return;
             }
         }
+        //Asigna el username al cliente que lo envió
         clientInfo.userName = username;
+
+        //Crea el mensaje de respuesta
         json succes;
         succes["type"] = "RESPONSE";
         succes["operation"] = "IDENTIFY";
-        succes["result"] = "USER_ALREADY_succes";
+        succes["result"] = "USER_ALREADY_SUCCES";
         succes["extra"] = clientInfo.userName;
         message = succes.dump();
         sendClient(message, clientInfo);
 
+        //Notifica a otros clientes sobre el nuevo usuario
         json newUser;
         newUser["type"] = "NEW_USER";
         newUser["username"] = clientInfo.userName;
         broadcastMessage(newUser.dump(), clientInfo);
     }
+}
+
+/*
+    Implementación de handlePublicText
+    Maneja la llegada de un mensaje
+*/
+void Server::handlePublicText(const json& jason, const ClientInfo& clientInfo){
+    //Crea el json para el mensaje
+    json pTFrom;
+    pTFrom["type"] = "PUBLIC_TEXT_FROM";
+    pTFrom["username"] = clientInfo.userName;
+    pTFrom["text"] = jason["text"];
+
+    //Envía el json
+    broadcastMessage(pTFrom.dump(), clientInfo);
+}
+
+void Server::handleDisconnect(const json& jason, const ClientInfo& clientInfo){
+    //Prepara el mensaje de la desconexión
+    json disconnect;
+    disconnect["type"] = "DISCONNECTED";
+    disconnect["username"] = clientInfo.userName;
+    broadcastMessage(disconnect.dump(), clientInfo);
 }

@@ -14,7 +14,6 @@
 #include <memory>
 #include <mutex>
 #include <unistd.h>
-#include <algorithm>
 #include <nlohmann/json.hpp> //Para el manejo de Json
 
 using namespace std;
@@ -62,6 +61,8 @@ class Server{
 
         void handleJson(const string& message, ClientInfo& clientInfo);
         void handleIdentify(const json& jason, ClientInfo& clientInfo);
+        void handlePublicText(const json& jason, const ClientInfo& clientInfo);
+        void handleDisconnect(const json& jason, const ClientInfo& clientInfo);
 
     public:
     //Constructor, destructor y metodo de inicialización
