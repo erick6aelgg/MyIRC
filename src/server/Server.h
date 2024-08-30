@@ -29,15 +29,15 @@ struct ClientInfo{
     int socket;
     string userName;
     Status status;
+    ClientInfo(int s, const std::string& u, Status st) : socket(s), userName(u), status(st) {}
 
     bool operator==(const ClientInfo& ci) const {
-        return socket == ci.socket && userName == ci.userName && status == ci.status;
+        return socket == ci.socket;
     }
 
     bool operator!=(const ClientInfo& ci) const {
         return !(*this == ci);
     }
-
     
 };
 
@@ -55,14 +55,14 @@ class Server{
         Estos métodos son privados dado que el servidor 
         será el único que los utilice internamente.
     */  
-        void clientHandle(const ClientInfo& clientInfo);
-        void sendClient(const string& message, const ClientInfo& clientInfo);
-        void broadcastMessage(const string& message, const ClientInfo& clientInfo);
+        void handleClient(shared_ptr<ClientInfo> clientInfo);
+        void sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo);
+        void broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo);
 
-        void handleJson(const string& message, ClientInfo& clientInfo);
-        void handleIdentify(const json& jason, ClientInfo& clientInfo);
-        void handlePublicText(const json& jason, const ClientInfo& clientInfo);
-        void handleDisconnect(const json& jason, const ClientInfo& clientInfo);
+        void handleJson(const string& message, shared_ptr<ClientInfo> clientInfo);
+        void handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo);
+        void handlePublicText(const json& jason, const shared_ptr<ClientInfo> clientInfo);
+        void handleDisconnect(shared_ptr<ClientInfo> clientInfo);
 
     public:
     //Constructor, destructor y metodo de inicialización
