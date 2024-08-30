@@ -15,8 +15,10 @@
 #include <mutex>
 #include <unistd.h>
 #include <algorithm>
+#include <nlohmann/json.hpp> //Para el manejo de Json
 
 using namespace std;
+using json = nlohmann::json;
 
 //Estructura para conocer el socket, username y estado del cliente
 struct ClientInfo{
@@ -28,6 +30,16 @@ struct ClientInfo{
     int socket;
     string userName;
     Status status;
+
+    bool operator==(const ClientInfo& ci) const {
+        return socket == ci.socket && userName == ci.userName && status == ci.status;
+    }
+
+    bool operator!=(const ClientInfo& ci) const {
+        return !(*this == ci);
+    }
+
+    
 };
 
 //Clase servidor
@@ -37,7 +49,7 @@ class Server{
         int serverSocket;
         mutex mtx;
         struct sockaddr_in serverAddress;
-        vector<int> clientSockets;
+        vector<ClientInfo> clientsInfos;
         vector<thread> clientsThreads;
 
     /*
@@ -45,7 +57,11 @@ class Server{
         será el único que los utilice internamente.
     */  
         void clientHandle(const ClientInfo& clientInfo);
-        void broadcastMessage(const string& message, int senderSocket);
+        void sendClient(const string& message, const ClientInfo& clientInfo);
+        void broadcastMessage(const string& message, const ClientInfo& clientInfo);
+
+        void handleJson(const string& message, ClientInfo& clientInfo);
+        void handleIdentify(const json& jason, ClientInfo& clientInfo);
 
     public:
     //Constructor, destructor y metodo de inicialización
