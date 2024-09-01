@@ -7,4 +7,5 @@ Para instalar el servidor se utiliza:
     meson install -C builddir
     
 Se ejecuta con
-    ./server <puerto>
+
+    ./server "puerto"
