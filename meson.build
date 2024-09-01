@@ -1,2 +1,5 @@
 project('proyecto1', 'cpp')
-executable('proyecto1', 'src/main/main.cpp', install : true , install_dir : meson.source_root())
+
+json_dep = dependency('nlohmann_json', version: '>=3.0.0', required: true)
+
+executable('server', 'src/server/main.cpp', dependencies: [json_dep], install: true, install_dir: meson.source_root())
