@@ -1,4 +1,6 @@
-Proyecto 1: Internet Relay Chat
+#***Proyecto 1: Internet Relay Chat***
+
+##**Servidor**
 
 Para instalar el servidor se utiliza:
     
@@ -6,6 +8,9 @@ Para instalar el servidor se utiliza:
     meson compile -C builddir
     meson install -C builddir
     
-Se ejecuta con
+Se ejecuta con:
 
     ./server "puerto"
+
+
+##**Cliente**
