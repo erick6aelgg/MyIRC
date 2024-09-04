@@ -16,9 +16,9 @@ public class Client : JsonHandler{
     private StreamReader reader;
 
     /* Constructor de la clase Client */
-    public Client(int serverPort, string serverIp){
-        this.serverPort = serverPort;
+    public Client(string serverIp, int serverPort ){
         this.serverIp = serverIp;
+        this.serverPort = serverPort;
     }
 
     /* Metodo Connect. */
@@ -47,7 +47,6 @@ public class Client : JsonHandler{
     private void HandleInput(){
         string usrInput;
         while((usrInput = Console.ReadLine()) != null){
-            
             if(usrInput.Length > 512)
                 Console.WriteLine("El límite de caracteres es de 512");
             else
