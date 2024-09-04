@@ -1,13 +1,19 @@
 using System;
 using System.Text.Json;
-public abstract class JsonHandler{
+using System.Text.Json.Serialization;
+
+public abstract partial class JsonHandler{
     /* Para saber que usuario mando el mensaje */
     protected string userName = "";
 
-
+    /* Clase parcial que ayuda para la contextualización de la serialización */
+    [JsonSerializable(typeof(ResponseMessage))]
+    [JsonSerializable(typeof(IdentifyMessage))]
+    public partial class JsonContext : JsonSerializerContext{
+    }
 
     /* Clase interna para la extructura del mensaje de respuesta */
-    protected class ResponseMessage{
+    public partial class ResponseMessage{
         public string Type{ get; set;}
         public string Operation{ get; set;}
         public string Result{ get; set;}
@@ -15,23 +21,23 @@ public abstract class JsonHandler{
     }
 
     /* Clase interna para la extructura del mensaje de respuesta */
-    protected class IdentifyMessage{
+    public partial class IdentifyMessage{
         public string Type { get; set; } = "IDENTIFY";
         public string Username { get; set; }
     }
 
     /* Método PrepareIdentify */
     /* Prepara la identificación del usuario para enviar al servidor */
-    protected string PrepareIdentify(string name){
-        IdentifyMessage message = new{
-            Username = userName
+    protected string PrepareIdentify(string username){
+        IdentifyMessage message = new IdentifyMessage{
+            Username = username
         };
 
-        return JsonSerializer.Serialize(message);
+        return JsonSerializer.Serialize(message, JsonContext.Default.IdentifyMessage);
     }
 
     protected bool IdentifyResponse(string response){
-        ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(response);
+        ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(response, JsonContext.Default.ResponseMessage);
         if(rm.Result.Equals("SUCCESS"))
             return true;
         return false;
@@ -47,5 +53,4 @@ public abstract class JsonHandler{
         string commandMessage = message;
         return commandMessage;
     }
-
 }
