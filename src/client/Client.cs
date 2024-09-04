@@ -6,7 +6,8 @@ using System.IO; //Maneja opciones de entrada y salida en terminal
 using System.Net.Sockets; //Para el uso de sockets
 using System.Text.Json; //Para el manejo de JSON
 
-public class Client{
+/* Hereda de JsonHandler para poder utilizar los métodos */
+public class Client : JsonHandler{
     /* Atributos de la clase Client */
     private int serverPort;
     private string serverIp;
@@ -29,6 +30,8 @@ public class Client{
             reader = new StreamReader(stream);
             writer = new StreamWriter(stream);
 
+            Identify();
+
             HandleInput();
         }catch(SocketException se){
             Console.WriteLine($"Error de red: {se.Message}");
@@ -40,21 +43,28 @@ public class Client{
     }
 
     /* Metodo HandleInput. */
-    /* Maneja	la entrada del usuario y la prepara para enviar	al servidor. */
+    /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
     private void HandleInput(){
         string usrInput;
         while((usrInput = Console.ReadLine()) != null){
+            
             if(usrInput.Length > 512)
                 Console.WriteLine("El límite de caracteres es de 512");
             else
-            SendMessage(usrInput);
+                SendMessage(HandleMessage(usrInput));
         }
+    }
+
+    private string HandleMessage(string message){
+        if(message.Trim()[0] == '/')
+            return Command(message.Substring(1));
+        return TextMessage(message);
     }
 
     /* Método SendMessage. */
     /* Recibe una cadena para enviarla al servidor. */
     /* Parámetro: (string: El mensaje a enviar).  */
-    private void SendMessage(string message){
+    protected void SendMessage(string message){
         try{
             writer.WriteLine(message);
             writer.Flush();
@@ -66,4 +76,31 @@ public class Client{
             Console.WriteLine($"Error no esperado: {e.Message}");
         }
     }
+
+    protected string ReciveMessage(){
+        return reader.ReadLine();
+    }
+
+    /*------Métodos para operaciones cliente/servidor------*/
+    
+    /* Método Identify */
+    /* Realiza la identificación del usuario */
+    protected void Identify(){
+        Console.WriteLine("Por favor, indique su nombre de usuario (Máximo 8 caracteres)");
+        bool validUserName = false;
+        while(string.IsNullOrEmpty(userName) || userName.Length > 8 || !validUserName){
+            userName = Console.ReadLine();
+            if(string.IsNullOrEmpty(userName))
+                Console.WriteLine("No puede dejar este espacio en blanco");
+            else if(userName.Length > 8)
+                Console.WriteLine("No exceda el límite de caracteres");
+
+            SendMessage(PrepareIdentify(userName));
+            validUserName = IdentifyResponse(ReciveMessage());
+            
+            if(!validUserName)
+                Console.WriteLine("El usuario ya existe");
+        }
+    }
+
 }
