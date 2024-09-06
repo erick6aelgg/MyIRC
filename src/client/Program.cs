@@ -17,7 +17,13 @@ class Program
             return;
         }
 
-        Client client = new Client(ipAddress, port);
-        client.Connect();
+        try
+        {
+            Client client = new Client(ipAddress, port);
+            client.Connect();
+        }catch(Exception e){
+            Console.WriteLine($"Error no esperado: {e.Message}");
+        }
+            
     }
 }
