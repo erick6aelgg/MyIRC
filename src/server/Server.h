@@ -10,6 +10,7 @@
 #include <vector> //Estructura dinámica para los clientes
 #include <sys/socket.h> //Operaciones básicas con sockets
 #include <netinet/in.h> //Estructura sockaddr_in
+#include <arpa/inet.h> //inet_pton
 #include <string>
 #include <memory>
 #include <mutex>
@@ -44,10 +45,11 @@ struct ClientInfo{
 //Clase servidor
 class Server{
     private:
-        int port;
         int serverSocket;
+        string ipAddress;
+        int port;
         mutex mtx;
-        struct sockaddr_in serverAddress;
+        struct sockaddr_in6 serverAddress;
         vector<ClientInfo> clientsInfos;
         vector<thread> clientsThreads;
 
@@ -66,7 +68,7 @@ class Server{
 
     public:
     //Constructor, destructor y metodo de inicialización
-        Server(int port);
+        Server(string ipAddress, int port);
         ~Server();
 
         void start();
