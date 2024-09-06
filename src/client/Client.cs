@@ -5,6 +5,7 @@ using System; //Evita tener que escribir System antes de salidas a la terminal o
 using System.IO; //Maneja opciones de entrada y salida en terminal
 using System.Net.Sockets; //Para el uso de sockets
 using System.Text.Json; //Para el manejo de JSON
+using System.Threading; //Para el manejo de Hilos
 
 /* Hereda de JsonHandler para poder utilizar los métodos */
 public class Client : JsonHandler{
@@ -14,6 +15,8 @@ public class Client : JsonHandler{
     private TcpClient tcpClient;
     private StreamWriter writer;
     private StreamReader reader;
+    //private Thread readThread;
+    //private Thread writeThread;
 
     /* Constructor de la clase Client */
     public Client(string serverIp, int serverPort ){
@@ -28,17 +31,26 @@ public class Client : JsonHandler{
             tcpClient = new TcpClient(serverIp, serverPort);
             NetworkStream stream = tcpClient.GetStream();
             reader = new StreamReader(stream);
-            writer = new StreamWriter(stream);
+            writer = new StreamWriter(stream) {AutoFlush = true};
 
-            Identify();
+            while(string.IsNullOrEmpty(userName))
+                Identify();
 
-            HandleInput();
+            //readThread = new Thread(ReadMessages);
+            //writeThread = new Thread(HandleInput);
+
+            //readThread.Start();
+            //writeThread.Start();
+
+            //readThread.Join();
+            //writeThread.Join();
+
         }catch(SocketException se){
             Console.WriteLine($"Error de red: {se.Message}");
         }catch(IOException ioe){
             Console.WriteLine($"Error de en la entrada y/o salida: {ioe.Message}");
         }catch(Exception e){
-            Console.WriteLine($"Error no esperado: {e.Message}");
+            Console.WriteLine($"C3 Error no esperado: {e.Message}");
         }
     }
 
@@ -60,19 +72,33 @@ public class Client : JsonHandler{
         return TextMessage(message);
     }
 
+    
+
     /* Método SendMessage. */
     /* Recibe una cadena para enviarla al servidor. */
-    /* Parámetro: (string: El mensaje a enviar).  */
+    /* Parámetro: string (El mensaje a enviar).  */
     protected void SendMessage(string message){
-        try{
-            writer.WriteLine(message);
-            writer.Flush();
-        }catch(IOException ioe){
-            Console.WriteLine($"Ocurrió un error enviándo el mensaje al servidor: {ioe.Message}");
-        }catch(ObjectDisposedException ode){
-            Console.WriteLine($"Se cerró el flujo: {ode.Message}");
-        }catch(Exception e){
-            Console.WriteLine($"Error no esperado: {e.Message}");
+        if(tcpClient.Connected){
+            try{
+                writer.WriteLine(message);
+                writer.Flush();
+            }catch(IOException ioe){
+                Console.WriteLine($"Ocurrió un error enviándo el mensaje al servidor: {ioe.Message}");
+            }catch(ObjectDisposedException ode){
+                Console.WriteLine($"Se cerró el flujo: {ode.Message}");
+            }catch(Exception e){
+                Console.WriteLine($"Error no esperado: {e.Message}");
+            }
+        }
+    }
+
+    private void ReadMessages(){
+        while(tcpClient.Connected){
+        string message = ReciveMessage();
+            if(string.IsNullOrEmpty(userName))
+                continue;   
+            if(message != null)
+                Console.WriteLine(message);
         }
     }
 
@@ -86,20 +112,20 @@ public class Client : JsonHandler{
     /* Realiza la identificación del usuario */
     protected void Identify(){
         Console.WriteLine("Por favor, indique su nombre de usuario (Máximo 8 caracteres)");
-        bool validUserName = false;
-        while(string.IsNullOrEmpty(userName) || userName.Length > 8 || !validUserName){
-            userName = Console.ReadLine();
-            if(string.IsNullOrEmpty(userName))
-                Console.WriteLine("No puede dejar este espacio en blanco");
-            else if(userName.Length > 8)
-                Console.WriteLine("No exceda el límite de caracteres");
+        string name = Console.ReadLine();
 
-            SendMessage(PrepareIdentify(userName));
-            validUserName = IdentifyResponse(ReciveMessage());
+        if(string.IsNullOrEmpty(name))
+            Console.WriteLine("No puede dejar este espacio en blanco");    
+        else if(name.Length > 8)
+            Console.WriteLine("No exceda el límite de caracteres");
             
-            if(!validUserName)
-                Console.WriteLine("El usuario ya existe");
+        SendMessage(PrepareIdentify(name));
+        
+        if(!IdentifyResponse(ReciveMessage()))
+            Console.WriteLine("El usuario ya existe");
+        else{
+            userName = name;
+            Console.WriteLine("¡Bienvenido " + userName + "!");
         }
     }
-
 }

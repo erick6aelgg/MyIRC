@@ -14,25 +14,24 @@ public abstract partial class JsonHandler{
 
     /* Clase interna para la extructura del mensaje de respuesta. */
     public partial class ResponseMessage{
-        public string Type{ get; set;}
-        public string Operation{ get; set;}
-        public string Result{ get; set;}
-        public string Extra{ get; set;}
+        public string type{ get; set;}
+        public string operation{ get; set;}
+        public string result{ get; set;}
+        public string extra{ get; set;}
     }
 
     /* Clase interna para la extructura del mensaje de respuesta. */
     public partial class IdentifyMessage{
-        public string Type { get; set; } = "IDENTIFY";
-        public string Username { get; set; }
+        public string type { get; set; } = "IDENTIFY";
+        public string username { get; set; }
     }
 
     /* Método PrepareIdentify. */
     /* Prepara la identificación del usuario para enviar al servidor. */
-    protected string PrepareIdentify(string username){
+    protected string PrepareIdentify(string name){
         IdentifyMessage message = new IdentifyMessage{
-            Username = username
+            username = name
         };
-
         return JsonSerializer.Serialize(message, JsonContext.Default.IdentifyMessage);
     }
 
@@ -40,16 +39,13 @@ public abstract partial class JsonHandler{
     /* Maneja la respuesta del servidor ante el intento del usuario para identificarse. */
     protected bool IdentifyResponse(string response){
         ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(response, JsonContext.Default.ResponseMessage);
-        if(rm.Result.Equals("SUCCESS"))
-            return true;
-        return false;
+        return rm.result.Equals("SUCCESS");
     }
 
     /* Método TextMessage. - FALTA */
     /* Para enviar la entrada de usuario al servidor como un mensaje de texto. */
     protected string TextMessage(string message){
         string textMessage = message;
-
         return textMessage;
     }
 

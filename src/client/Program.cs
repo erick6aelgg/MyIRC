@@ -13,12 +13,11 @@ class Program
         string ipAddress = args[0];
         int port;
         if(!int.TryParse(args[1], out port)){
-            Console.WriteLine("Asegurese de que l puerto sea un entero");
+            Console.WriteLine("Asegurese de que el puerto sea un entero");
             return;
         }
 
         Client client = new Client(ipAddress, port);
         client.Connect();
-
     }
 }
