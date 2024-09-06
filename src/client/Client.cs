@@ -4,6 +4,7 @@
 using System; //Evita tener que escribir System antes de salidas a la terminal o en delcaración de string
 using System.IO; //Maneja opciones de entrada y salida en terminal
 using System.Net.Sockets; //Para el uso de sockets
+using System.Text;
 using System.Text.Json; //Para el manejo de JSON
 using System.Threading; //Para el manejo de Hilos
 
@@ -13,10 +14,11 @@ public class Client : JsonHandler{
     private int serverPort;
     private string serverIp;
     private TcpClient tcpClient;
+    private NetworkStream stream;
     private StreamWriter writer;
-    private StreamReader reader;
-    //private Thread readThread;
-    //private Thread writeThread;
+    //private StreamReader reader;
+    private Thread readThread;
+    private Thread writeThread;
 
     /* Constructor de la clase Client */
     public Client(string serverIp, int serverPort ){
@@ -29,34 +31,36 @@ public class Client : JsonHandler{
     public void Connect(){
         try{
             tcpClient = new TcpClient(serverIp, serverPort);
-            NetworkStream stream = tcpClient.GetStream();
-            reader = new StreamReader(stream);
-            writer = new StreamWriter(stream) {AutoFlush = true};
+            stream = tcpClient.GetStream();
+            //reader = new StreamReader(stream, Encoding.UTF8);
+            writer = new StreamWriter(stream, Encoding.UTF8);
 
-            while(string.IsNullOrEmpty(userName))
-                Identify();
+            readThread = new Thread(ReadMessages);
+            writeThread = new Thread(HandleInput);
 
-            //readThread = new Thread(ReadMessages);
-            //writeThread = new Thread(HandleInput);
+            readThread.Start();
+            writeThread.Start();
 
-            //readThread.Start();
-            //writeThread.Start();
-
-            //readThread.Join();
-            //writeThread.Join();
+            readThread.Join();
+            writeThread.Join();
+            
 
         }catch(SocketException se){
             Console.WriteLine($"Error de red: {se.Message}");
         }catch(IOException ioe){
             Console.WriteLine($"Error de en la entrada y/o salida: {ioe.Message}");
         }catch(Exception e){
-            Console.WriteLine($"C3 Error no esperado: {e.Message}");
+            Console.WriteLine($"Error no esperado: {e.Message}");
         }
     }
 
     /* Metodo HandleInput. */
     /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
-    private void HandleInput(){
+    public void HandleInput(){
+        while(string.IsNullOrEmpty(userName)){
+            Identify();
+        }
+
         string usrInput;
         while((usrInput = Console.ReadLine()) != null){
             if(usrInput.Length > 512)
@@ -80,7 +84,7 @@ public class Client : JsonHandler{
     protected void SendMessage(string message){
         if(tcpClient.Connected){
             try{
-                writer.WriteLine(message);
+                writer.WriteLine(message); //A veces se envía vacío
                 writer.Flush();
             }catch(IOException ioe){
                 Console.WriteLine($"Ocurrió un error enviándo el mensaje al servidor: {ioe.Message}");
@@ -94,7 +98,8 @@ public class Client : JsonHandler{
 
     private void ReadMessages(){
         while(tcpClient.Connected){
-        string message = ReciveMessage();
+            string message = ReciveMessage();
+            HandleJson(message);
             if(string.IsNullOrEmpty(userName))
                 continue;   
             if(message != null)
@@ -102,8 +107,19 @@ public class Client : JsonHandler{
         }
     }
 
-    protected string ReciveMessage(){
-        return reader.ReadLine();
+    public string ReciveMessage(){
+        byte[] buffer = new byte[1024];
+        StringBuilder messageBuilder = new StringBuilder();
+        int bytesRead;
+        while(tcpClient.Connected && (bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0){
+            string message = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+            messageBuilder.Append(message);
+            char lastChar = messageBuilder.ToString()[messageBuilder.ToString().Length -1];
+            
+            if(lastChar == '}')
+                break;
+        }
+        return messageBuilder.ToString();
     }
 
     /*------Métodos para operaciones cliente/servidor------*/
@@ -114,18 +130,15 @@ public class Client : JsonHandler{
         Console.WriteLine("Por favor, indique su nombre de usuario (Máximo 8 caracteres)");
         string name = Console.ReadLine();
 
-        if(string.IsNullOrEmpty(name))
-            Console.WriteLine("No puede dejar este espacio en blanco");    
-        else if(name.Length > 8)
+        if(string.IsNullOrEmpty(name)){
+            Console.WriteLine("No puede dejar este espacio en blanco");
+            return;
+        }else if(name.Length > 8){
             Console.WriteLine("No exceda el límite de caracteres");
-            
-        SendMessage(PrepareIdentify(name));
-        
-        if(!IdentifyResponse(ReciveMessage()))
-            Console.WriteLine("El usuario ya existe");
-        else{
-            userName = name;
-            Console.WriteLine("¡Bienvenido " + userName + "!");
+            return;
         }
+
+        string messageIdentify = PrepareIdentify(name);
+        SendMessage(messageIdentify);
     }
 }

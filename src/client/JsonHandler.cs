@@ -26,6 +26,31 @@ public abstract partial class JsonHandler{
         public string username { get; set; }
     }
 
+    protected void HandleJson(string serverMessage){
+        ResponseMessage sm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
+        string type = sm.type;
+        if(type.Equals("RESPONSE"))
+            HandleResponse(sm);
+        
+    }
+
+    private void HandleResponse(ResponseMessage responseMessage){
+        string operation = responseMessage.operation;
+        if(operation.Equals("IDENTIFY"))
+            if(IdentifyResponse(responseMessage)){
+                string name = responseMessage.extra;
+                if(!string.IsNullOrEmpty(userName)){
+                    userName = name;
+                    Console.WriteLine("Tu nuevo usuario es: " + userName);
+                }
+                else{
+                    userName = name;
+                    Console.WriteLine("¡Bienvenido " + userName + "!");
+                }
+            }else
+                Console.WriteLine("El usuario ya existe");
+    }
+
     /* Método PrepareIdentify. */
     /* Prepara la identificación del usuario para enviar al servidor. */
     protected string PrepareIdentify(string name){
@@ -37,9 +62,9 @@ public abstract partial class JsonHandler{
 
     /* Método IdentifyResponse. */
     /* Maneja la respuesta del servidor ante el intento del usuario para identificarse. */
-    protected bool IdentifyResponse(string response){
-        ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(response, JsonContext.Default.ResponseMessage);
-        return rm.result.Equals("SUCCESS");
+    protected bool IdentifyResponse(ResponseMessage responseMessage){
+        //Console.WriteLine(response);
+        return responseMessage.result.Equals("SUCCESS");
     }
 
     /* Método TextMessage. - FALTA */
