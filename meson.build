@@ -3,8 +3,8 @@ project('proyecto1', 'cpp')
 install_path = meson.source_root() / 'executables'
 
 #Para el instalar las dependencias necesarias así como el ejecutable:
-json_dep = dependency('nlohmann_json', version: '>=3.0.0', required: true)
-server_exe = executable('server', 'src/server/main.cpp', dependencies: [json_dep], install: true, install_dir: install_path)
+#json_dep = dependency('nlohmann_json', version: '>=3.0.0', required: true)
+server_exe = executable('server', 'src/server/main.cpp', install: true, install_dir: install_path)
 
 #Para instalar el cliente:
 #Buscar el programa dotnet

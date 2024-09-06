@@ -15,7 +15,7 @@
 #include <memory>
 #include <mutex>
 #include <unistd.h>
-#include <nlohmann/json.hpp> //Para el manejo de Json
+#include "../../lib/json.hpp" //Para el manejo de Json
 
 using namespace std;
 using json = nlohmann::json;
