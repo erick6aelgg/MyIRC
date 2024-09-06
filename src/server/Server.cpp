@@ -11,19 +11,32 @@
 using namespace std;
 
 /*
-    Implementación del constructor
-    Se recibe un entero que tomará el valor del puerto
-    Se toma el espacio que utilizaremos para la dirección de memoria
+    Implementación del constructor.
+    Se recibe un entero que tomará el valor del puerto.
+    Se toma el espacio que utilizaremos para la dirección Ip.
 */
-Server::Server(int port) : port(port){
+Server::Server(string ipAddress, int port) : ipAddress(ipAddress), port(port){
     //Crea el socket
-    serverSocket = socket(AF_INET, SOCK_STREAM, 0);
+    serverSocket = socket(AF_INET6, SOCK_STREAM, 0);
     if(serverSocket < 0)
         throw runtime_error("Error al crear el socket");
     
-    serverAddress.sin_family = AF_INET;
-    serverAddress.sin_addr.s_addr = INADDR_ANY;
-    serverAddress.sin_port = htons(port);
+
+    // Permitir que el socket acepte conexiones IPv4 e IPv6
+    int option = 0;
+    if (setsockopt(serverSocket, IPPROTO_IPV6, IPV6_V6ONLY, &option, sizeof(option)) < 0) {
+        close(serverSocket);
+        throw runtime_error("Error al aceptar conexiones tanto IPv4 como IPv6");
+    }
+    
+    memset(&serverAddress, 0, sizeof(serverAddress));
+    serverAddress.sin6_family = AF_INET6;
+    serverAddress.sin6_port = htons(port);
+
+    //Se convierte la dirección IP en IPv6
+    if(inet_pton(AF_INET6, ipAddress.c_str(), &serverAddress.sin6_addr) <= 0)
+        throw runtime_error("La dirección IP no es válida");
+    
 
     //Asocia el socket al puerto
     if(bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0){
@@ -31,8 +44,9 @@ Server::Server(int port) : port(port){
         throw runtime_error("Error al enlazar el socket");
     }
 
-    //Escucha para las conexiones entrantes
-    if(listen(serverSocket, 64) < 0){
+    //Escucha para las conexiones entrantes.
+    //Permite escuchar el máximo de clientes como el dispositivo soporte.
+    if(listen(serverSocket, SOMAXCONN) < 0){
         close(serverSocket);
         throw runtime_error("Error al escuchar con el socket");
     }
@@ -56,14 +70,16 @@ Server::~Server(){
     Inicializa el servidor
 */
 void Server::start(){
-    cout << "Se inicializó el servidor en el puerto: " << port << endl;
+    cout << "Se inicializó el servidor" << endl << "Puerto: " << port << endl << "Ip: " << ipAddress << endl;
+    
     while(true){
         int newSocket = accept(serverSocket, nullptr, nullptr);
         if(newSocket < 0)
             continue;
-
+        
         auto clientInfo = make_shared<ClientInfo>(newSocket, "", ClientInfo::Status::ACTIVE);
 
+        //cout << "Cliente en hilo" << endl;
         clientsThreads.emplace_back(&Server::handleClient, this, clientInfo);
     }
 }
@@ -114,8 +130,11 @@ void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
     Para enviar mensaje a un cliente en especifico
  */
 void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    lock_guard<mutex> lock(mtx);
+    //lock_guard<mutex> lock(mtx);
+    //string m = message + '\0';
+    cout << message << endl;
     send(clientInfo->socket, message.c_str(), message.size(), 0);
+    //cout << "Enviado a " << clientInfo -> userName << endl;
 }
 
 /*
@@ -123,7 +142,7 @@ void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clie
     Para envíar un mensaje a todos los clientes exceptuando al remitente
 */
 void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    lock_guard<mutex> lock(mtx);
+    //lock_guard<mutex> lock(mtx);
     for (ClientInfo ci: clientsInfos) {
         if (ci.socket != clientInfo->socket) {
             send(ci.socket, message.c_str(), message.size(), 0);
@@ -135,10 +154,12 @@ void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo
     Implementación de handlejson
     Para leer el json recibido y generar una respuesta de ser necesario
 */
-void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo){
+void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo){    
     try{
+        cout << message << endl;
         json jason = json::parse(message);
         string type = jason["type"];
+        cout << type << endl;
         if(type == "IDENTIFY"){
             handleIdentify(jason, clientInfo);
         }else if(type == "STATUS"){
@@ -168,6 +189,7 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo
             notDefined["operation"] = "INVALID";
             notDefined["result"] = "INVALID";
             sendClient(notDefined.dump(), clientInfo);
+            handleDisconnect(clientInfo);
         }
     }catch(const json::exception& e){
         json notDefined;
@@ -196,7 +218,7 @@ void Server::handleIdentify(const json& jason, const shared_ptr<ClientInfo> clie
                 exists["operation"] = "IDENTIFY";
                 exists["result"] = "USER_ALREADY_EXISTS";
                 exists["extra"] = username;
-                
+
                 sendClient(exists.dump(), clientInfo);
                 return;
             }
@@ -208,7 +230,7 @@ void Server::handleIdentify(const json& jason, const shared_ptr<ClientInfo> clie
         json succes;
         succes["type"] = "RESPONSE";
         succes["operation"] = "IDENTIFY";
-        succes["result"] = "USER_ALREADY_SUCCES";
+        succes["result"] = "SUCCESS";
         succes["extra"] = clientInfo->userName;
         message = succes.dump();
         sendClient(message, clientInfo);
