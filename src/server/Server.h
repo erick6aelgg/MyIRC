@@ -7,15 +7,15 @@
 #define SERVER_H
 
 #include <thread> //Permite hilos
-#include <vector> //Estructura dinámica para los clientes
-#include <sys/socket.h> //Operaciones básicas con sockets
-#include <netinet/in.h> //Estructura sockaddr_in
-#include <arpa/inet.h> //inet_pton
-#include <string>
-#include <memory>
-#include <mutex>
-#include <unistd.h>
-#include "../../lib/json.hpp" //Para el manejo de Json
+#include <unordered_map> //Estructura de datos para los clientes.
+#include <sys/socket.h> //Operaciones básicas con sockets.
+#include <netinet/in.h> //Estructura sockaddr_in para los sockets.
+#include <arpa/inet.h> //Manejo de direcciones ip.
+#include <string> //Para manejar cadenas.
+#include <memory> //Para el puntero inteligente shared_ptr.
+#include <mutex> //Control de acceso de multihilo.
+#include <unistd.h> //Manejo de procesos del SO como read().
+#include "../../lib/json.hpp" //Para el manejo de Json.
 
 using namespace std;
 using json = nlohmann::json;
@@ -50,7 +50,7 @@ class Server{
         int port;
         mutex mtx;
         struct sockaddr_in6 serverAddress;
-        vector<ClientInfo> clientsInfos;
+        unordered_map<int, shared_ptr<ClientInfo>> clientsInfos;
         vector<thread> clientsThreads;
 
     /*
@@ -65,6 +65,8 @@ class Server{
         void handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo);
         void handlePublicText(const json& jason, const shared_ptr<ClientInfo> clientInfo);
         void handleDisconnect(shared_ptr<ClientInfo> clientInfo);
+
+        void notDefinedJson(const string& message, shared_ptr<ClientInfo> clientInfo);
 
     public:
     //Constructor, destructor y metodo de inicialización

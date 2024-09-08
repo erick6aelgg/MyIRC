@@ -5,8 +5,8 @@
 
 #include "Server.h" //Header del servidor
 #include <unistd.h> //Manejo de sockets
-#include <stdexcept> //Manejo de sockets
-#include <iostream>
+#include <stdexcept> //Manejo de excepciones standard
+#include <iostream> //Entrada y salida en terminal
 
 using namespace std;
 
@@ -95,7 +95,7 @@ void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
     //Añade al cliente a los clientes registrados en el servidor
     {
         lock_guard<mutex> lock(mtx);
-        clientsInfos.push_back(*clientInfo);
+        clientsInfos[clientInfo->socket] = clientInfo;
     }
 
     //Interacción de un cliente con el resto 
@@ -111,18 +111,16 @@ void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
     //Quita al cliente de los clientes registrados 
     {
         lock_guard<mutex> lock(mtx);
-        auto it = find_if(clientsInfos.begin(), clientsInfos.end(),
-        [&clientInfo](const ClientInfo& ci) {
-            return ci.socket == clientInfo->socket;
-        });
+        auto client = clientsInfos.find(clientInfo->socket);
 
-        if(it != clientsInfos.end()){
-            clientsInfos.erase(it);
+        if(client != clientsInfos.end()){
+            clientsInfos.erase(client);
         }
     }
 
     //Desconecta el socket del cliente
-    close(clientInfo->socket);
+    if(clientInfo->socket != -1)
+        close(clientInfo->socket);
 }
 
 /*
@@ -132,9 +130,7 @@ void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
 void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo){
     //lock_guard<mutex> lock(mtx);
     //string m = message + '\0';
-    cout << message << endl;
     send(clientInfo->socket, message.c_str(), message.size(), 0);
-    //cout << "Enviado a " << clientInfo -> userName << endl;
 }
 
 /*
@@ -143,9 +139,9 @@ void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clie
 */
 void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo){
     //lock_guard<mutex> lock(mtx);
-    for (ClientInfo ci: clientsInfos) {
-        if (ci.socket != clientInfo->socket) {
-            send(ci.socket, message.c_str(), message.size(), 0);
+    for (const auto& [socket, ci] : clientsInfos) {
+        if (ci->socket != clientInfo->socket) {
+            send(ci->socket, message.c_str(), message.size(), 0);
         }
     }
 }
@@ -156,10 +152,8 @@ void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo
 */
 void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo){    
     try{
-        cout << message << endl;
         json jason = json::parse(message);
         string type = jason["type"];
-        cout << type << endl;
         if(type == "IDENTIFY"){
             handleIdentify(jason, clientInfo);
         }else if(type == "STATUS"){
@@ -184,21 +178,21 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo
             //Falta implementar caso "LEFT_ROOM"
             handleDisconnect(clientInfo);
         }else{
-            json notDefined;
-            notDefined["type"] = "RESPONSE";
-            notDefined["operation"] = "INVALID";
-            notDefined["result"] = "INVALID";
-            sendClient(notDefined.dump(), clientInfo);
-            handleDisconnect(clientInfo);
+            notDefinedJson(message, clientInfo);
         }
     }catch(const json::exception& e){
+        notDefinedJson(message, clientInfo);
+    }
+}
+
+void Server::notDefinedJson(const string& message, shared_ptr<ClientInfo> clientInfo){
+    cout << message << endl;
         json notDefined;
         notDefined["type"] = "RESPONSE";
         notDefined["operation"] = "INVALID";
         notDefined["result"] = "INVALID";
         sendClient(notDefined.dump(), clientInfo);
-        handleDisconnect(clientInfo);
-    }
+        clientInfo->userName = "";
 }
 
 /*
@@ -211,8 +205,8 @@ void Server::handleIdentify(const json& jason, const shared_ptr<ClientInfo> clie
     {
         //Verifica que el username sea único
         lock_guard<mutex> losck(mtx);
-        for(auto& ci : clientsInfos){
-            if(ci.userName == username){
+        for(auto& [socket, ci] : clientsInfos){
+            if(ci->userName == username){
                 json exists;
                 exists["type"] = "RESPONSE";
                 exists["operation"] = "IDENTIFY";
@@ -227,12 +221,12 @@ void Server::handleIdentify(const json& jason, const shared_ptr<ClientInfo> clie
         clientInfo->userName = username;
 
         //Crea el mensaje de respuesta
-        json succes;
-        succes["type"] = "RESPONSE";
-        succes["operation"] = "IDENTIFY";
-        succes["result"] = "SUCCESS";
-        succes["extra"] = clientInfo->userName;
-        message = succes.dump();
+        json success;
+        success["type"] = "RESPONSE";
+        success["operation"] = "IDENTIFY";
+        success["result"] = "SUCCESS";
+        success["extra"] = clientInfo->userName;
+        message = success.dump();
         sendClient(message, clientInfo);
 
         //Notifica a otros clientes sobre el nuevo usuario
@@ -267,7 +261,7 @@ void Server::handleDisconnect(shared_ptr<ClientInfo> clientInfo){
     json disconnect;
     disconnect["type"] = "DISCONNECTED";
     disconnect["username"] = clientInfo->userName;
+    broadcastMessage(disconnect.dump(), clientInfo);
     string empty = "";
     clientInfo->userName = empty;
-    broadcastMessage(disconnect.dump(), clientInfo);
 }
