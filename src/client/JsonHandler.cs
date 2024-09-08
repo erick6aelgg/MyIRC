@@ -7,24 +7,25 @@ public abstract partial class JsonHandler{
     protected string userName = "";
 
     /* Clase parcial que ayuda para la contextualización de la serialización. */
-    [JsonSerializable(typeof(ClientMessage))]
+    [JsonSerializable(typeof(JsonMessage))]
     [JsonSerializable(typeof(ResponseMessage))]
-    [JsonSerializable(typeof(IdentifyMessage))]
     public partial class JsonContext : JsonSerializerContext{}
 
     /* Clase interna parcial para la estructura de mensajes a enviar. */
-    public partial class ClientMessage{
+    public partial class JsonMessage{
         public string type{ get; set;} //Tipo de mensaje
         public string username{ get; set;} //Usuario que lo envía
         public string status { get; set; } //Estado del en que estará el usuario
         public string text { get; set; } //Texto que envía el usuario
         public string roomname { get; set; } //Nombre del cuarto
-        public string usernames { get; set; } //Lista de usuarios
+        public string usernames { get; set; } //Lista de nombres usuarios a invitar
+
+        public string users { get; set; } //Lista de usuarios SOLO LO USA EL SERVIDOR
     }
 
     /* Clase interna parcial para la estructura de mensajes a recibir. */
     public partial class ResponseMessage{
-        public string type{ get; set;} = "RESPONSE";
+        public string type{ get; set;} = "RESPONSE"; //Tipo de mensaje, ya esta definido.
         public string operation{ get; set;} //Operación a la que se respondió
         public string result{ get; set;} //Resultado de la operación
         public string extra{ get; set;} //Mensaje extra del servidor
@@ -46,66 +47,81 @@ public abstract partial class JsonHandler{
     /* Método PrepareIdentify. */
     /* Prepara la identificación del usuario para enviar al servidor. */
     protected string PrepareIdentify(string name){
-        ClientMessage message = new ClientMessage{
+        JsonMessage message = new JsonMessage{
             type = "IDENTIFY",
             username = name
         };
-        return SearialzeToJson<ClientMessage>(message);
+        return SearialzeToJson<JsonMessage>(message);
     }
 
-    /* Método TextMessage. - FALTA */
+    /* Método TextMessage. */
     /* Para enviar la entrada de usuario al servidor como un mensaje de texto. */
     protected string TextMessage(string message){
-        string textMessage = message;
-        return textMessage;
+        JsonMessage JsonMessage = new JsonMessage{
+            type = "PUBLIC_TEXT",
+            text = message
+        };
+        return SearialzeToJson<JsonMessage>(JsonMessage);
     }
 
-    /* Método Command. - FALTA*/
+    /* Método Command. */
     /* Identifica el comando que solicita el usuario y lo maneja. */
     protected string Command(string message){
-        string commandMessage = message;
-        return commandMessage;
+        if(message.Equals("/disconnect"))
+            return PrepareDisconnect();        
+        return TextMessage(message);
     }
 
     protected string PrepareDisconnect(){
-        ClientMessage message = new ClientMessage{
+        JsonMessage message = new JsonMessage{
             type = "DISCONNECT"
         };
-        return SearialzeToJson<ClientMessage>(message);
+        return SearialzeToJson<JsonMessage>(message);
     }
 
     /* -------------------- Recepción de JSON -------------------- */
 
     /* Maneja un mensaje del servidor a manera de Json */
     protected void HandleJson(string serverMessage){
-        ResponseMessage sm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
-        string type = sm.type;
-        if(type.Equals("RESPONSE"))
-            HandleResponse(sm);
+        if(string.IsNullOrEmpty(serverMessage))
+            return;
+        JsonMessage jm = JsonSerializer.Deserialize<JsonMessage>(serverMessage, JsonContext.Default.JsonMessage);
+        string type = jm.type;
+        if(type.Equals("RESPONSE")){
+            ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
+            HandleResponse(rm);
+        }else if(type.Equals("NEW_USER")){
+            Console.WriteLine("SERVIDOR: ¡" + jm. username + " se ha conectado!");
+        }else if(type.Equals("PUBLIC_TEXT_FROM")){
+            HandlePublicText(jm);
+        }else if(type.Equals("DISCONNECTED")){
+            Console.WriteLine("SERVIDOR: " + jm.username + " se ha desconectó :c");
+        }
     }
     
     private void HandleResponse(ResponseMessage responseMessage){
         string operation = responseMessage.operation;
         if(operation.Equals("IDENTIFY")){
-            if(IdentifyResponse(responseMessage)){
-                string name = responseMessage.extra;
-                if(!string.IsNullOrEmpty(userName)){
-                    userName = name;
-                    Console.WriteLine("Tu nuevo usuario es: " + userName);
-                }
-                else{
-                    userName = name;
-                    Console.WriteLine("¡Bienvenido " + userName + "!");
-                }
-            }else
-                Console.WriteLine("El usuario ya existe");
+            IdentifyResponse(responseMessage);    
         }
+    }
+
+    private void HandlePublicText(JsonMessage jsonMessage){
+        string usr = jsonMessage.username;
+        string msj = jsonMessage.text;
+        Console.WriteLine(usr + ": " + msj);
     }
 
     /* Método IdentifyResponse. */
     /* Maneja la respuesta del servidor ante el intento del usuario para identificarse. */
-    protected bool IdentifyResponse(ResponseMessage responseMessage){
-        //Console.WriteLine(response);
-        return responseMessage.result.Equals("SUCCESS");
+    protected void IdentifyResponse(ResponseMessage responseMessage){
+        if(responseMessage.result.Equals("SUCCESS")){
+            string name = responseMessage.extra;
+            userName = name;
+            Console.WriteLine("¡Bienvenido " + userName + "!");
+            Console.WriteLine("Escriba \"/help\" para conocer la lista de comandos especiales");
+        }else{
+            Console.WriteLine("El usuario ya existe");
+        }
     }
 }
