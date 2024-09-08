@@ -97,7 +97,7 @@ public abstract partial class JsonHandler{
         }else if(type.Equals("PUBLIC_TEXT_FROM")){
             HandlePublicText(jm);
         }else if(type.Equals("DISCONNECTED")){
-            if(string.IsNullOrEmpty(jm.username))
+            if(!string.IsNullOrEmpty(jm.username))
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
         }
     }
