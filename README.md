@@ -1,4 +1,4 @@
-#***Proyecto 1: Internet Relay Chat***
+***Proyecto 1: Internet Relay Chat***
 
 Para compilar e instalar ambos programas necesitamos los siguientes dos comandos
 
@@ -7,26 +7,25 @@ Para compilar e instalar ambos programas necesitamos los siguientes dos comandos
  
  Por lo general se usa 'builddir' como directorio
  
-##**Servidor**
+**Servidor**
 
 Esta escrito en C++.
-Se necesita descargar e instalar la biblioteca "nlohmann/json" para su uso.
 
 Para instalar el servidor se utiliza:
     
-    meson install -C builddir
+    meson install -C (directorio)
     
 El servidor se guardará en el directorio '/executables'.
 Se ejecuta con:
 
     ./server "puerto"
 
-##**Cliente**
+**Cliente**
 
 Esta escrito en C#.
 Se necesita descargar e instalar "SDK-dotnet" para su uso.
 
-Se creará un ejecutable en el (directorio) tras usar el siguiente comando :
+Se creará un ejecutable en (directorio)/client tras usar el siguiente comando:
     
     meson compile -C (directorio)
 
