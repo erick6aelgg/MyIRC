@@ -1,6 +1,8 @@
 using System;
+using System.Text; //Para Encoding.UTF8
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using System.Security.Cryptography; //Para el color en la terminal
 
 public abstract partial class JsonHandler{
     /* Para saber que usuario mando el mensaje. */
@@ -91,11 +93,12 @@ public abstract partial class JsonHandler{
             ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
             HandleResponse(rm);
         }else if(type.Equals("NEW_USER")){
-            Console.WriteLine("SERVIDOR: ¡" + jm. username + " se ha conectado!");
+            ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
         }else if(type.Equals("PUBLIC_TEXT_FROM")){
             HandlePublicText(jm);
         }else if(type.Equals("DISCONNECTED")){
-            Console.WriteLine("SERVIDOR: " + jm.username + " se ha desconectó :c");
+            if(string.IsNullOrEmpty(jm.username))
+                ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
         }
     }
     
@@ -109,7 +112,7 @@ public abstract partial class JsonHandler{
     private void HandlePublicText(JsonMessage jsonMessage){
         string usr = jsonMessage.username;
         string msj = jsonMessage.text;
-        Console.WriteLine(usr + ": " + msj);
+        ColoredUserNameMessage(usr, "", ": " + msj);
     }
 
     /* Método IdentifyResponse. */
@@ -122,6 +125,33 @@ public abstract partial class JsonHandler{
             Console.WriteLine("Escriba \"/help\" para conocer la lista de comandos especiales");
         }else{
             Console.WriteLine("El usuario ya existe");
+        }
+    }
+
+    /* -------------------- Colores en la terminal para los usuarios -------------------- */
+
+    private void ColoredUserNameMessage(string user, string pre = "", string final = ""){
+        if(!string.IsNullOrEmpty(pre))
+            Console.Write(pre);
+        
+        int hash = ConsistentHash(user);
+        ConsoleColor[] colors = (ConsoleColor[])ConsoleColor.GetValues(typeof(ConsoleColor));
+        colors = Array.FindAll(colors, c => c != ConsoleColor.Black && c != ConsoleColor.White);
+        int colorIndex = Math.Abs(hash % colors.Length);
+        Console.ForegroundColor = colors[colorIndex];
+        Console.Write(user);
+
+        Console.ResetColor();
+        if(!string.IsNullOrEmpty(final))
+            Console.Write(final);
+
+        Console.WriteLine();
+    }
+
+    private int ConsistentHash(string user){
+        using (MD5 md5 = MD5.Create()){
+            byte[] bytes = md5.ComputeHash(Encoding.UTF8.GetBytes(user));
+            return BitConverter.ToInt32(bytes, 0);
         }
     }
 }
