@@ -35,7 +35,7 @@ public abstract partial class JsonHandler{
 
     /* -------------------- Métodos personalizados -------------------- */
 
-    private string SearialzeToJson<T>(T t){
+    private string SearializeToJson<T>(T t){
         var options = new JsonSerializerOptions
         {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,//Omite los campos en null.
@@ -46,16 +46,6 @@ public abstract partial class JsonHandler{
 
     /* -------------------- Envío de JSON -------------------- */
 
-    /* Método PrepareIdentify. */
-    /* Prepara la identificación del usuario para enviar al servidor. */
-    protected string PrepareIdentify(string name){
-        JsonMessage message = new JsonMessage{
-            type = "IDENTIFY",
-            username = name
-        };
-        return SearialzeToJson<JsonMessage>(message);
-    }
-
     /* Método TextMessage. */
     /* Para enviar la entrada de usuario al servidor como un mensaje de texto. */
     protected string TextMessage(string message){
@@ -63,7 +53,7 @@ public abstract partial class JsonHandler{
             type = "PUBLIC_TEXT",
             text = message
         };
-        return SearialzeToJson<JsonMessage>(JsonMessage);
+        return SearializeToJson<JsonMessage>(JsonMessage);
     }
 
     /* Método Command. */
@@ -74,11 +64,21 @@ public abstract partial class JsonHandler{
         return TextMessage(message);
     }
 
+    /* Método PrepareIdentify. */
+    /* Prepara la identificación del usuario para enviar al servidor. */
+    protected string PrepareIdentify(string name){
+        JsonMessage message = new JsonMessage{
+            type = "IDENTIFY",
+            username = name
+        };
+        return SearializeToJson<JsonMessage>(message);
+    }
+
     protected string PrepareDisconnect(){
         JsonMessage message = new JsonMessage{
             type = "DISCONNECT"
         };
-        return SearialzeToJson<JsonMessage>(message);
+        return SearializeToJson<JsonMessage>(message);
     }
 
     /* -------------------- Recepción de JSON -------------------- */

@@ -4,7 +4,7 @@
 using System; //Evita tener que escribir System antes de salidas a la terminal o en delcaración de string
 using System.IO; //Maneja opciones de entrada y salida en terminal
 using System.Net.Sockets; //Para el uso de sockets
-using System.Text;
+using System.Text; //Para Encoding.UTF8
 using System.Text.Json; //Para el manejo de JSON
 using System.Threading; //Para el manejo de Hilos
 
@@ -16,7 +16,6 @@ public class Client : JsonHandler{
     private TcpClient tcpClient;
     private NetworkStream stream;
     private StreamWriter writer;
-    //private StreamReader reader;
     private Thread readThread;
     private Thread writeThread;
 
@@ -32,47 +31,55 @@ public class Client : JsonHandler{
         try{
             tcpClient = new TcpClient(serverIp, serverPort);
             stream = tcpClient.GetStream();
-            //reader = new StreamReader(stream, Encoding.UTF8);
             writer = new StreamWriter(stream, Encoding.UTF8);
 
             readThread = new Thread(ReadMessages);
             writeThread = new Thread(HandleInput);
 
+            Identify();
+
             readThread.Start();
             writeThread.Start();
-
-            readThread.Join();
-            writeThread.Join();
-            
-
         }catch(SocketException se){
             Console.WriteLine($"Error de red: {se.Message}");
         }catch(IOException ioe){
             Console.WriteLine($"Error de en la entrada y/o salida: {ioe.Message}");
         }catch(Exception e){
             Console.WriteLine($"Error no esperado: {e.Message}");
+        }finally{
+            readThread.Join();
+            writeThread.Join();
+
+            tcpClient.Close();
+            writer.Close();
+            stream.Close();
+            Console.WriteLine("Se ha desconectado del servidor");
         }
     }
 
     /* Metodo HandleInput. */
     /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
     public void HandleInput(){
-        while(string.IsNullOrEmpty(userName)){
-            Identify();
-        }
-
         string usrInput;
-        while((usrInput = Console.ReadLine()) != null){
-            if(usrInput.Length > 512)
-                Console.WriteLine("El límite de caracteres es de 512");
-            else
-                SendMessage(HandleMessage(usrInput));
+        while(tcpClient.Connected){
+            try{
+                usrInput = Console.ReadLine();
+                if(usrInput.Length > 512)
+                    Console.WriteLine("El límite de caracteres es de 512");
+                else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("/help"))
+                    Console.WriteLine(CommandList());
+                else
+                    SendMessage(HandleMessage(usrInput));
+            }catch(Exception e){
+                Console.WriteLine($"Error no esperado: {e.Message}");
+            }
         }
     }
 
+
     private string HandleMessage(string message){
-        if(message.Trim()[0] == '/')
-            return Command(message.Substring(1));
+        if(!string.IsNullOrEmpty(message) && message.Trim()[0] == '/')
+            return Command(message);
         return TextMessage(message);
     }
 
@@ -101,9 +108,7 @@ public class Client : JsonHandler{
             string message = ReciveMessage();
             HandleJson(message);
             if(string.IsNullOrEmpty(userName))
-                continue;   
-            if(message != null)
-                Console.WriteLine(message);
+                Disconnect();   
         }
     }
 
@@ -141,4 +146,22 @@ public class Client : JsonHandler{
         string messageIdentify = PrepareIdentify(name);
         SendMessage(messageIdentify);
     }
+
+    private void Disconnect(){
+        SendMessage(PrepareDisconnect());
+    }
+
+    /* -------------------- Métodos para mostrar los comandos del cliente -------------------- */
+
+    private string CommandList(){
+        return CommandFormat("---Comando---", "---Uso---") +
+               CommandFormat("/disconnect", "Desconecta al usuario del servidor") +
+               CommandFormat("/help", "Muestra la lista de comandos especiales") +
+               "\nNOTA: Si un comando se escribe mal, se enivará como mensaje público";
+    }
+
+    private string CommandFormat(string command, string use){
+        return string.Format("{0,-20} {1}", command, use) + "\n";
+    }
+
 }
