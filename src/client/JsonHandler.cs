@@ -7,6 +7,8 @@ using System.Security.Cryptography; //Para el color en la terminal
 public abstract partial class JsonHandler{
     /* Para saber que usuario mando el mensaje. */
     protected string userName = "";
+    protected bool connection;
+
 
     /* Clase parcial que ayuda para la contextualización de la serialización. */
     [JsonSerializable(typeof(JsonMessage))]
@@ -75,6 +77,7 @@ public abstract partial class JsonHandler{
     }
 
     protected string PrepareDisconnect(){
+        connection = false;
         JsonMessage message = new JsonMessage{
             type = "DISCONNECT"
         };
@@ -122,7 +125,7 @@ public abstract partial class JsonHandler{
             string name = responseMessage.extra;
             userName = name;
             Console.WriteLine("¡Bienvenido " + userName + "!");
-            Console.WriteLine("Escriba \"/help\" para conocer la lista de comandos especiales");
+            PrintGray("Escriba \"/help\" para conocer la lista de comandos especiales");
         }else{
             Console.WriteLine("El usuario ya existe");
         }
@@ -130,13 +133,21 @@ public abstract partial class JsonHandler{
 
     /* -------------------- Colores en la terminal para los usuarios -------------------- */
 
+    /* Método para imprimir con color gris */
+    protected void PrintGray(string str){
+        Console.ForegroundColor = ConsoleColor.Gray;
+        Console.WriteLine(str);
+        Console.ResetColor();
+    }
+
+    /* Color personalizado según el usuario */
     private void ColoredUserNameMessage(string user, string pre = "", string final = ""){
         if(!string.IsNullOrEmpty(pre))
             Console.Write(pre);
         
         int hash = ConsistentHash(user);
         ConsoleColor[] colors = (ConsoleColor[])ConsoleColor.GetValues(typeof(ConsoleColor));
-        colors = Array.FindAll(colors, c => c != ConsoleColor.Black && c != ConsoleColor.White);
+        colors = Array.FindAll(colors, c => c != ConsoleColor.Black && c != ConsoleColor.White && c!= ConsoleColor.Gray);
         int colorIndex = Math.Abs(hash % colors.Length);
         Console.ForegroundColor = colors[colorIndex];
         Console.Write(user);
@@ -148,6 +159,7 @@ public abstract partial class JsonHandler{
         Console.WriteLine();
     }
 
+    /* Se hace un hash según el nombre de usuario */
     private int ConsistentHash(string user){
         using (MD5 md5 = MD5.Create()){
             byte[] bytes = md5.ComputeHash(Encoding.UTF8.GetBytes(user));

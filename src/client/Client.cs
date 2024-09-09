@@ -32,6 +32,7 @@ public class Client : JsonHandler{
             tcpClient = new TcpClient(serverIp, serverPort);
             stream = tcpClient.GetStream();
             writer = new StreamWriter(stream, Encoding.UTF8);
+            connection = true;
 
             readThread = new Thread(ReadMessages);
             writeThread = new Thread(HandleInput);
@@ -47,13 +48,21 @@ public class Client : JsonHandler{
         }catch(Exception e){
             Console.WriteLine($"Error no esperado: {e.Message}");
         }finally{
-            readThread.Join();
-            writeThread.Join();
+            if(readThread.IsAlive)
+                readThread.Join();
+            if(writeThread.IsAlive)
+                writeThread.Join();
+        }
+    }
 
-            tcpClient.Close();
+    public void CloseAll(){
+        try{
             writer.Close();
             stream.Close();
-            Console.WriteLine("Se ha desconectado del servidor");
+            tcpClient.Close();
+            Console.WriteLine("Se desconectó del servidor correctamente");
+        }catch(Exception e){
+            Console.WriteLine($"Error al desconectar: {e.Message}");
         }
     }
 
@@ -61,21 +70,22 @@ public class Client : JsonHandler{
     /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
     public void HandleInput(){
         string usrInput;
-        while(tcpClient.Connected){
+        while(tcpClient.Connected && connection){
             try{
                 usrInput = Console.ReadLine();
                 if(usrInput.Length > 512)
                     Console.WriteLine("El límite de caracteres es de 512");
                 else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("/help"))
-                    Console.WriteLine(CommandList());
+                    PrintGray(CommandList());
                 else
                     SendMessage(HandleMessage(usrInput));
             }catch(Exception e){
                 Console.WriteLine($"Error no esperado: {e.Message}");
             }
         }
+        if(connection == false)
+            CloseAll();
     }
-
 
     private string HandleMessage(string message){
         if(!string.IsNullOrEmpty(message) && message.Trim()[0] == '/')
@@ -91,7 +101,7 @@ public class Client : JsonHandler{
     protected void SendMessage(string message){
         if(tcpClient.Connected){
             try{
-                writer.WriteLine(message); //A veces se envía vacío
+                writer.WriteLine(message);
                 writer.Flush();
             }catch(IOException ioe){
                 Console.WriteLine($"Ocurrió un error enviándo el mensaje al servidor: {ioe.Message}");
@@ -104,9 +114,10 @@ public class Client : JsonHandler{
     }
 
     private void ReadMessages(){
-        while(tcpClient.Connected){
+        while(tcpClient.Connected && connection){
             string message = ReciveMessage();
             HandleJson(message);
+
             if(string.IsNullOrEmpty(userName))
                 Disconnect();   
         }
@@ -154,10 +165,13 @@ public class Client : JsonHandler{
     /* -------------------- Métodos para mostrar los comandos del cliente -------------------- */
 
     private string CommandList(){
-        return CommandFormat("---Comando---", "---Uso---") +
+        return "-------------------- --------------------\n" +
+               CommandFormat("---Comando---", "---Uso---") +
                CommandFormat("/disconnect", "Desconecta al usuario del servidor") +
                CommandFormat("/help", "Muestra la lista de comandos especiales") +
-               "\nNOTA: Si un comando se escribe mal, se enivará como mensaje público";
+               "\n-------------------- ----------------------------------------------" +
+               "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público" +
+               "\n-------------------------------------------------------------------";
     }
 
     private string CommandFormat(string command, string use){
