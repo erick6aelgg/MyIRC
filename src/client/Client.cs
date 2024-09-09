@@ -1,12 +1,14 @@
-/* Clase Client */
-/* Permite la interacción de usuarios por medio de cadenas apoyandose de un servidor */
+/* 
+    Clase Client
+    Permite la interacción de usuarios por medio de cadenas apoyandose de un servidor 
+*/
 
-using System; //Evita tener que escribir System antes de salidas a la terminal o en delcaración de string
-using System.IO; //Maneja opciones de entrada y salida en terminal
-using System.Net.Sockets; //Para el uso de sockets
-using System.Text; //Para Encoding.UTF8
-using System.Text.Json; //Para el manejo de JSON
-using System.Threading; //Para el manejo de Hilos
+using System; // Operaciones del sistema.
+using System.IO; // Maneja opciones de entrada y salida en terminal.
+using System.Net.Sockets; // Para el uso de sockets.
+using System.Text; // Para Encoding.UTF8.
+using System.Text.Json; // Para el manejo de JSON.
+using System.Threading; // Para el manejo de Hilos.
 
 /* Hereda de JsonHandler para poder utilizar los métodos */
 public class Client : JsonHandler{
@@ -18,6 +20,7 @@ public class Client : JsonHandler{
     private StreamWriter writer;
     private Thread readThread;
     private Thread writeThread;
+    protected bool connection;
 
     /* Constructor de la clase Client */
     public Client(string serverIp, int serverPort ){
@@ -37,8 +40,6 @@ public class Client : JsonHandler{
             readThread = new Thread(ReadMessages);
             writeThread = new Thread(HandleInput);
 
-            Identify();
-
             readThread.Start();
             writeThread.Start();
         }catch(SocketException se){
@@ -52,6 +53,8 @@ public class Client : JsonHandler{
                 readThread.Join();
             if(writeThread.IsAlive)
                 writeThread.Join();
+
+            CloseAll();
         }
     }
 
@@ -60,15 +63,16 @@ public class Client : JsonHandler{
             writer.Close();
             stream.Close();
             tcpClient.Close();
-            Console.WriteLine("Se desconectó del servidor correctamente");
+            Console.WriteLine("Se desconectó del servidor correctamente.");
         }catch(Exception e){
-            Console.WriteLine($"Error al desconectar: {e.Message}");
+            Console.WriteLine($"Error al desconectarse del servidor: {e.Message}");
         }
     }
 
     /* Metodo HandleInput. */
     /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
     public void HandleInput(){
+        Identify();
         string usrInput;
         while(tcpClient.Connected && connection){
             try{
@@ -77,14 +81,12 @@ public class Client : JsonHandler{
                     Console.WriteLine("El límite de caracteres es de 512");
                 else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("/help"))
                     PrintGray(CommandList());
-                else
+                else if(!string.IsNullOrEmpty(userName))
                     SendMessage(HandleMessage(usrInput));
             }catch(Exception e){
                 Console.WriteLine($"Error no esperado: {e.Message}");
             }
         }
-        if(connection == false)
-            CloseAll();
     }
 
     private string HandleMessage(string message){
@@ -92,8 +94,6 @@ public class Client : JsonHandler{
             return Command(message);
         return TextMessage(message);
     }
-
-    
 
     /* Método SendMessage. */
     /* Recibe una cadena para enviarla al servidor. */
@@ -116,10 +116,7 @@ public class Client : JsonHandler{
     private void ReadMessages(){
         while(tcpClient.Connected && connection){
             string message = ReciveMessage();
-            HandleJson(message);
-
-            if(string.IsNullOrEmpty(userName))
-                Disconnect();   
+            HandleJson(message); 
         }
     }
 
@@ -127,14 +124,19 @@ public class Client : JsonHandler{
         byte[] buffer = new byte[1024];
         StringBuilder messageBuilder = new StringBuilder();
         int bytesRead;
-        while(tcpClient.Connected && (bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0){
-            string message = Encoding.UTF8.GetString(buffer, 0, bytesRead);
-            messageBuilder.Append(message);
-            char lastChar = messageBuilder.ToString()[messageBuilder.ToString().Length -1];
-            
-            if(lastChar == '}')
-                break;
+        try{
+            while(tcpClient.Connected && (bytesRead = stream.Read(buffer, 0, buffer.Length)) > 0){
+                string message = Encoding.UTF8.GetString(buffer, 0, bytesRead);
+                messageBuilder.Append(message);
+                char lastChar = messageBuilder.ToString().Trim()[messageBuilder.ToString().Length -1];
+
+                if(lastChar == '}')
+                    break;
+            }
+        }catch(SocketException se){
+            Console.WriteLine($"Al parecer cerró el socket durante la lectura: {se.Message}");
         }
+
         return messageBuilder.ToString();
     }
 
@@ -144,22 +146,24 @@ public class Client : JsonHandler{
     /* Realiza la identificación del usuario */
     protected void Identify(){
         Console.WriteLine("Por favor, indique su nombre de usuario (Máximo 8 caracteres)");
-        string name = Console.ReadLine();
+        string name = "";
 
-        if(string.IsNullOrEmpty(name)){
-            Console.WriteLine("No puede dejar este espacio en blanco");
-            return;
-        }else if(name.Length > 8){
-            Console.WriteLine("No exceda el límite de caracteres");
-            return;
-        }
+        do{
+            name = Console.ReadLine();
+            
+            if(string.IsNullOrEmpty(name))
+                Console.WriteLine("No puede dejar este espacio en blanco");
+            if(name.Length > 8)
+                Console.WriteLine("No exceda el límite de caracteres");
+        }while(string.IsNullOrEmpty(name) || name.Length > 8);
 
         string messageIdentify = PrepareIdentify(name);
         SendMessage(messageIdentify);
     }
 
-    private void Disconnect(){
-        SendMessage(PrepareDisconnect());
+    /* Desconexión del cliente */
+    protected override void Disconnect(){
+        connection = false;
     }
 
     /* -------------------- Métodos para mostrar los comandos del cliente -------------------- */

@@ -1,14 +1,17 @@
-using System;
-using System.Text; //Para Encoding.UTF8
-using System.Text.Json;
-using System.Text.Json.Serialization;
-using System.Security.Cryptography; //Para el color en la terminal
+/*
+    Clase abstarcta JsonHandler
+    Clase no instanciable para guardar lo métodos que manejan los Json 
+*/
+
+using System; // Operaciones del sistema
+using System.Text; //Para Encoding.UTF8.
+using System.Text.Json; //manejo de Json.
+using System.Text.Json.Serialization; // Serialización de Json.
+using System.Security.Cryptography; //Para el hash del color en la terminal.
 
 public abstract partial class JsonHandler{
     /* Para saber que usuario mando el mensaje. */
     protected string userName = "";
-    protected bool connection;
-
 
     /* Clase parcial que ayuda para la contextualización de la serialización. */
     [JsonSerializable(typeof(JsonMessage))]
@@ -34,6 +37,11 @@ public abstract partial class JsonHandler{
         public string result{ get; set;} //Resultado de la operación
         public string extra{ get; set;} //Mensaje extra del servidor
     }
+
+    /* -------------------- Método abstracto para desconectar al cliente -------------------- */
+
+    /* Desconecta al cliente sin necesidad de enviar un JSON */
+    protected abstract void Disconnect();
 
     /* -------------------- Métodos personalizados -------------------- */
 
@@ -77,7 +85,7 @@ public abstract partial class JsonHandler{
     }
 
     protected string PrepareDisconnect(){
-        connection = false;
+        Disconnect();
         JsonMessage message = new JsonMessage{
             type = "DISCONNECT"
         };
@@ -90,32 +98,32 @@ public abstract partial class JsonHandler{
     protected void HandleJson(string serverMessage){
         if(string.IsNullOrEmpty(serverMessage))
             return;
+
         JsonMessage jm = JsonSerializer.Deserialize<JsonMessage>(serverMessage, JsonContext.Default.JsonMessage);
         string type = jm.type;
         if(type.Equals("RESPONSE")){
             ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
             HandleResponse(rm);
-        }else if(type.Equals("NEW_USER")){
-            ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
-        }else if(type.Equals("PUBLIC_TEXT_FROM")){
-            HandlePublicText(jm);
-        }else if(type.Equals("DISCONNECTED")){
-            if(!string.IsNullOrEmpty(jm.username))
+            return;
+        }
+        if(!string.IsNullOrEmpty(userName)){
+            if(type.Equals("NEW_USER")){
+                ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
+            }else if(type.Equals("PUBLIC_TEXT_FROM")){
+                HandlePublicText(jm);
+            }else if(type.Equals("DISCONNECTED")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
+            }
         }
     }
     
+    /* Método HandleResponse. */
+    /* Maneja la respuesta del servidor ante una solicitud especial. */
     private void HandleResponse(ResponseMessage responseMessage){
         string operation = responseMessage.operation;
         if(operation.Equals("IDENTIFY")){
             IdentifyResponse(responseMessage);    
         }
-    }
-
-    private void HandlePublicText(JsonMessage jsonMessage){
-        string usr = jsonMessage.username;
-        string msj = jsonMessage.text;
-        ColoredUserNameMessage(usr, "", ": " + msj);
     }
 
     /* Método IdentifyResponse. */
@@ -128,7 +136,16 @@ public abstract partial class JsonHandler{
             PrintGray("Escriba \"/help\" para conocer la lista de comandos especiales");
         }else{
             Console.WriteLine("El usuario ya existe");
+            Disconnect();
         }
+    }
+
+    /* Método HandlePublicText. */
+    /* Imprime en pantalla el nombre del usuario que envió un mensaje y el mensaje. */
+    private void HandlePublicText(JsonMessage jsonMessage){
+        string usr = jsonMessage.username;
+        string msj = jsonMessage.text;
+        ColoredUserNameMessage(usr, "", ": " + msj);
     }
 
     /* -------------------- Colores en la terminal para los usuarios -------------------- */
@@ -147,7 +164,7 @@ public abstract partial class JsonHandler{
         
         int hash = ConsistentHash(user);
         ConsoleColor[] colors = (ConsoleColor[])ConsoleColor.GetValues(typeof(ConsoleColor));
-        colors = Array.FindAll(colors, c => c != ConsoleColor.Black && c != ConsoleColor.White && c!= ConsoleColor.Gray);
+        colors = Array.FindAll(colors, c => c!= ConsoleColor.Gray && c != ConsoleColor.Black && c != ConsoleColor.White && c!= ConsoleColor.DarkGray);
         int colorIndex = Math.Abs(hash % colors.Length);
         Console.ForegroundColor = colors[colorIndex];
         Console.Write(user);
