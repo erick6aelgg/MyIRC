@@ -49,7 +49,7 @@ class Server{
         string ipAddress;
         int port;
         mutex mtx;
-        struct sockaddr_in6 serverAddress;
+        struct sockaddr_in serverAddress;
         unordered_map<int, shared_ptr<ClientInfo>> clientsInfos;
         vector<thread> clientsThreads;
 

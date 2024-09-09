@@ -17,27 +17,15 @@ using namespace std;
 */
 Server::Server(string ipAddress, int port) : ipAddress(ipAddress), port(port){
     //Crea el socket
-    serverSocket = socket(AF_INET6, SOCK_STREAM, 0);
+    serverSocket = socket(AF_INET, SOCK_STREAM, 0);
     if(serverSocket < 0)
         throw runtime_error("Error al crear el socket");
     
-
-    // Permitir que el socket acepte conexiones IPv4 e IPv6
-    int option = 0;
-    if (setsockopt(serverSocket, IPPROTO_IPV6, IPV6_V6ONLY, &option, sizeof(option)) < 0) {
-        close(serverSocket);
-        throw runtime_error("Error al aceptar conexiones tanto IPv4 como IPv6");
-    }
-    
     memset(&serverAddress, 0, sizeof(serverAddress));
-    serverAddress.sin6_family = AF_INET6;
-    serverAddress.sin6_port = htons(port);
-
-    //Se convierte la dirección IP en IPv6
-    if(inet_pton(AF_INET6, ipAddress.c_str(), &serverAddress.sin6_addr) <= 0)
-        throw runtime_error("La dirección IP no es válida");
+    serverAddress.sin_family = AF_INET;
+    serverAddress.sin_addr.s_addr=inet_addr(ipAddress.c_str());
+    serverAddress.sin_port = htons(port);
     
-
     //Asocia el socket al puerto
     if(bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0){
         close(serverSocket);
@@ -79,7 +67,6 @@ void Server::start(){
         
         auto clientInfo = make_shared<ClientInfo>(newSocket, "", ClientInfo::Status::ACTIVE);
 
-        //cout << "Cliente en hilo" << endl;
         clientsThreads.emplace_back(&Server::handleClient, this, clientInfo);
     }
 }
@@ -128,8 +115,6 @@ void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
     Para enviar mensaje a un cliente en especifico
  */
 void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    //lock_guard<mutex> lock(mtx);
-    //string m = message + '\0';
     send(clientInfo->socket, message.c_str(), message.size(), 0);
 }
 
@@ -138,7 +123,6 @@ void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clie
     Para envíar un mensaje a todos los clientes exceptuando al remitente
 */
 void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    //lock_guard<mutex> lock(mtx);
     for (const auto& [socket, ci] : clientsInfos) {
         if (ci->socket != clientInfo->socket) {
             send(ci->socket, message.c_str(), message.size(), 0);
