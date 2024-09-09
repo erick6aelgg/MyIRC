@@ -66,7 +66,7 @@ class Server{
         void handlePublicText(const json& jason, const shared_ptr<ClientInfo> clientInfo);
         void handleDisconnect(shared_ptr<ClientInfo> clientInfo);
 
-        void notDefinedJson(const string& message, shared_ptr<ClientInfo> clientInfo);
+        void notDefinedJson(shared_ptr<ClientInfo> clientInfo);
 
     public:
     //Constructor, destructor y metodo de inicialización

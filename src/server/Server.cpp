@@ -178,15 +178,14 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo
             //Falta implementar caso "LEFT_ROOM"
             handleDisconnect(clientInfo);
         }else{
-            notDefinedJson(message, clientInfo);
+            notDefinedJson(clientInfo);
         }
     }catch(const json::exception& e){
-        notDefinedJson(message, clientInfo);
+        notDefinedJson(clientInfo);
     }
 }
 
-void Server::notDefinedJson(const string& message, shared_ptr<ClientInfo> clientInfo){
-    cout << message << endl;
+void Server::notDefinedJson(shared_ptr<ClientInfo> clientInfo){
         json notDefined;
         notDefined["type"] = "RESPONSE";
         notDefined["operation"] = "INVALID";
@@ -199,8 +198,13 @@ void Server::notDefinedJson(const string& message, shared_ptr<ClientInfo> client
     Implementación de handleIdentify
     Genera mensajes para responder a la solicitud de identificación
 */
-void Server::handleIdentify(const json& jason, const shared_ptr<ClientInfo> clientInfo){    
+void Server::handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo){    
     string username = jason["username"];
+    if(username.empty() || username.length() >= 8){
+        notDefinedJson(clientInfo);
+        return;
+    }
+
     string message;
     {
         //Verifica que el username sea único
@@ -262,6 +266,5 @@ void Server::handleDisconnect(shared_ptr<ClientInfo> clientInfo){
     disconnect["type"] = "DISCONNECTED";
     disconnect["username"] = clientInfo->userName;
     broadcastMessage(disconnect.dump(), clientInfo);
-    string empty = "";
-    clientInfo->userName = empty;
+    clientInfo->userName = "";
 }
