@@ -132,7 +132,7 @@ public abstract partial class JsonHandler{
         if(responseMessage.result.Equals("SUCCESS")){
             string name = responseMessage.extra;
             userName = name;
-            Console.WriteLine("¡Bienvenido " + userName + "!");
+            ColoredUserNameMessage(userName, "!Bienvenido " , "!");
             PrintGray("Escriba \"/help\" para conocer la lista de comandos especiales");
         }else{
             Console.WriteLine("El usuario ya existe");

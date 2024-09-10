@@ -82,7 +82,9 @@ public class Client : JsonHandler{
             try{
                 usrInput = Console.ReadLine();
                 if(usrInput.Length > 512)
-                    Console.WriteLine("El límite de caracteres es de 512");
+                    PrintGray("El límite de caracteres es de 512");
+                else if(string.IsNullOrEmpty(usrInput.Trim()))
+                    PrintGray("No puedes enviar texto vacío");
                 else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("/help"))
                     PrintGray(CommandList());
                 else if(!string.IsNullOrEmpty(userName))
