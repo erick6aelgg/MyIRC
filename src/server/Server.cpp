@@ -78,32 +78,29 @@ void Server::start(){
 void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
     char buffer[512];
     int bytesRead;
-
-    //Añade al cliente a los clientes registrados en el servidor
-    {
-        lock_guard<mutex> lock(mtx);
-        clientsInfos[clientInfo->socket] = clientInfo;
-    }
-
+    
     //Interacción de un cliente con el resto 
     while((bytesRead = read(clientInfo->socket, buffer, sizeof(buffer) - 1)) > 0){
         buffer[bytesRead] = '\0';
         string message(buffer);
-
         handleJson(message, clientInfo);
-        if(clientInfo->userName.empty())
+        if(clientInfo->userName.empty() ||clientInfo->socket == -1)
             break;
     }
+    if(clientInfo->socket != -1)
+        disconnect(clientInfo);
+}
 
+/*
+    Implementación del método disconnect.
+    Elimina al usuario de los registros
+ */
+void Server::disconnect(shared_ptr<ClientInfo> clientInfo){
     //Quita al cliente de los clientes registrados 
-    {
-        lock_guard<mutex> lock(mtx);
-        auto client = clientsInfos.find(clientInfo->socket);
-
-        if(client != clientsInfos.end()){
-            clientsInfos.erase(client);
-        }
-    }
+    auto client = clientsInfos.find(clientInfo->userName);
+    
+    if(client != clientsInfos.end())
+        clientsInfos.erase(client);    
 
     //Desconecta el socket del cliente
     if(clientInfo->socket != -1)
@@ -123,12 +120,14 @@ void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clie
     Para envíar un mensaje a todos los clientes exceptuando al remitente
 */
 void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    for (const auto& [socket, ci] : clientsInfos) {
+    for (const auto& [userName, ci] : clientsInfos) {
         if (ci->socket != clientInfo->socket) {
             send(ci->socket, message.c_str(), message.size(), 0);
         }
     }
 }
+
+/* -------------------- Métodos para manejar Json -------------------- */
 
 /*
     Implementación de handlejson
@@ -169,41 +168,31 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo
     }
 }
 
-void Server::notDefinedJson(shared_ptr<ClientInfo> clientInfo){
-        json notDefined;
-        notDefined["type"] = "RESPONSE";
-        notDefined["operation"] = "INVALID";
-        notDefined["result"] = "INVALID";
-        sendClient(notDefined.dump(), clientInfo);
-        clientInfo->userName = "";
-}
-
 /*
     Implementación de handleIdentify
     Genera mensajes para responder a la solicitud de identificación
 */
 void Server::handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo){    
     string username = jason["username"];
-    if(username.empty() || username.length() >= 8){
+    if(username.empty() || username.length() > 8){
         notDefinedJson(clientInfo);
         return;
     }
 
     string message;
+
     {
         //Verifica que el username sea único
-        lock_guard<mutex> losck(mtx);
-        for(auto& [socket, ci] : clientsInfos){
-            if(ci->userName == username){
-                json exists;
-                exists["type"] = "RESPONSE";
-                exists["operation"] = "IDENTIFY";
-                exists["result"] = "USER_ALREADY_EXISTS";
-                exists["extra"] = username;
+        auto it = clientsInfos.find(jason["username"]);
+        if(it != clientsInfos.end()){
+            json exists;
+            exists["type"] = "RESPONSE";
+            exists["operation"] = "IDENTIFY";
+            exists["result"] = "USER_ALREADY_EXISTS";
+            exists["extra"] = username;
 
-                sendClient(exists.dump(), clientInfo);
-                return;
-            }
+            sendClient(exists.dump(), clientInfo);
+            return;
         }
         //Asigna el username al cliente que lo envió
         clientInfo->userName = username;
@@ -214,8 +203,13 @@ void Server::handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo
         success["operation"] = "IDENTIFY";
         success["result"] = "SUCCESS";
         success["extra"] = clientInfo->userName;
-        message = success.dump();
-        sendClient(message, clientInfo);
+        sendClient(success.dump(), clientInfo);
+
+        //Añade al cliente a los clientes registrados en el servidor
+    {
+        lock_guard<mutex> lock(mtx);
+        clientsInfos[clientInfo->userName] = clientInfo;
+    }
 
         //Notifica a otros clientes sobre el nuevo usuario
         json newUser;
@@ -223,6 +217,66 @@ void Server::handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo
         newUser["username"] = clientInfo->userName;
         broadcastMessage(newUser.dump(), clientInfo);
     }
+}
+
+
+/*
+    Implementación de handleStatus.
+    Maneja la solicitud para cambiar el nombre.
+*/
+void Server::handleStatus(const json& jason, shared_ptr<ClientInfo> clientInfo){
+        string stat = jason["status"];
+        if(clientInfo->statusToString() == "UNKNOWN"){
+            notDefinedJson(clientInfo);
+            return;
+        }
+
+        if(stat == clientInfo->statusToString())
+            return;
+        
+        clientInfo->setStatus(stat);
+
+        json newStatus;
+        newStatus["type"] = "NEW_STATUS";
+        newStatus["username"] = clientInfo->userName;
+        newStatus["status"] = stat;
+        broadcastMessage(newStatus.dump(), clientInfo);
+    }
+
+/*
+    Implementación de handleUsers.
+    Maneja la solicitud para ver la lista de usuarios.
+*/
+
+void Server::handleUsers(const shared_ptr<ClientInfo> clientInfo){
+        json userList;
+        userList["type"] = "USER_LIST";
+        unordered_map<string, string> users;
+        for(auto& [userName, ci] : clientsInfos)
+            users[userName] = ci->statusToString();
+        userList["users"] = users;
+        sendClient(userList.dump(), clientInfo);
+    }
+
+/*
+    Implementación de handleText.
+    Maneja la solicitud para enviar un mensaje privado a otro usuario.
+*/
+void Server::handleText(const json& jason, const shared_ptr<ClientInfo> clientInfo){
+    json txt;
+    auto it = clientsInfos.find(jason["username"]);
+    if(it != clientsInfos.end()){
+        txt["type"] = "TEXT_FROM";
+        txt["username"] = clientInfo->userName;
+        txt["text"] = jason["text"];
+        sendClient(txt, it->second);
+    }else{
+        txt["type"] = "RESPONSE";
+        txt["operation"] = "TEXT";
+        txt["result"] = "NO_SUCH_USER";
+        txt["extra"] = jason["username"];
+        sendClient(txt, clientInfo);
+    }    
 }
 
 /*
@@ -246,9 +300,22 @@ void Server::handlePublicText(const json& jason, const shared_ptr<ClientInfo> cl
 */
 void Server::handleDisconnect(shared_ptr<ClientInfo> clientInfo){
     //Prepara el mensaje de la desconexión
-    json disconnect;
-    disconnect["type"] = "DISCONNECTED";
-    disconnect["username"] = clientInfo->userName;
-    broadcastMessage(disconnect.dump(), clientInfo);
-    clientInfo->userName = "";
+    json disconnectAdvise;
+    disconnectAdvise["type"] = "DISCONNECTED";
+    disconnectAdvise["username"] = clientInfo->userName;
+    broadcastMessage(disconnectAdvise.dump(), clientInfo);
+    disconnect(clientInfo);
+}
+
+/*
+    Implementación de handleIdentify.
+    Genera una respuesta ante un Json no implementado correctamente.
+*/
+void Server::notDefinedJson(shared_ptr<ClientInfo> clientInfo){
+    json notDefined;
+    notDefined["type"] = "RESPONSE";
+    notDefined["operation"] = "INVALID";
+    notDefined["result"] = "INVALID";
+    sendClient(notDefined.dump(), clientInfo);
+    disconnect(clientInfo);
 }

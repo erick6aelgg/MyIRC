@@ -32,6 +32,24 @@ struct ClientInfo{
     Status status;
     ClientInfo(int s, const std::string& u, Status st) : socket(s), userName(u), status(st) {}
 
+    string statusToString(){
+        switch(status){
+            case Status::ACTIVE: return "ACTIVE";
+            case Status::AWAY: return "AWAY";
+            case Status::BUSY: return "BUSY";
+            default: return "UNKNOWN";
+        }
+    }
+
+    void setStatus(string str){
+        if(str == "ACTIVE")
+            status = Status::ACTIVE;
+        else if(str == "AWAY")
+            status = Status::AWAY;
+        else
+            status = Status::BUSY;
+    };
+
     bool operator==(const ClientInfo& ci) const {
         return socket == ci.socket;
     }
@@ -50,7 +68,7 @@ class Server{
         int port;
         mutex mtx;
         struct sockaddr_in serverAddress;
-        unordered_map<int, shared_ptr<ClientInfo>> clientsInfos;
+        unordered_map<string, shared_ptr<ClientInfo>> clientsInfos;
         vector<thread> clientsThreads;
 
     /*
@@ -58,11 +76,18 @@ class Server{
         será el único que los utilice internamente.
     */  
         void handleClient(shared_ptr<ClientInfo> clientInfo);
+        void disconnect(shared_ptr<ClientInfo> clientInfo);
         void sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo);
         void broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo);
 
+    /*
+        Métodos para el manejo de Json.
+    */
         void handleJson(const string& message, shared_ptr<ClientInfo> clientInfo);
         void handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo);
+        void handleStatus(const json& jason, shared_ptr<ClientInfo> clientInfo);
+        void handleUsers(const shared_ptr<ClientInfo> clientInfo);
+        void handleText(const json& jason, const shared_ptr<ClientInfo> clientInfo);
         void handlePublicText(const json& jason, const shared_ptr<ClientInfo> clientInfo);
         void handleDisconnect(shared_ptr<ClientInfo> clientInfo);
 
