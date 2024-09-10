@@ -185,6 +185,7 @@ public class Client : JsonHandler{
         return "-------------------- --------------------\n" +
                CommandFormat("---Comando---", "---Uso---") +
                CommandFormat("/disconnect", "Desconecta al usuario del servidor") +
+               CommandFormat("/quit", "Desconecta al usuario del servidor") +
                CommandFormat("/help", "Muestra la lista de comandos especiales") +
                "\n-------------------- ----------------------------------------------" +
                "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público" +
