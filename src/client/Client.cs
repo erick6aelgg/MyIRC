@@ -17,7 +17,6 @@ public class Client : JsonHandler{
     private string serverIp;
     private TcpClient tcpClient;
     private NetworkStream stream;
-    private StreamWriter writer;
     private Thread readThread;
     private Thread writeThread;
     protected bool connection;
@@ -34,7 +33,6 @@ public class Client : JsonHandler{
         try{
             tcpClient = new TcpClient(serverIp, serverPort);
             stream = tcpClient.GetStream();
-            writer = new StreamWriter(stream, Encoding.UTF8);
             connection = true;
 
             readThread = new Thread(ReadMessages);
@@ -60,7 +58,6 @@ public class Client : JsonHandler{
 
     public void CloseAll(){
         try{
-            writer.Close();
             stream.Close();
             tcpClient.Close();
             Console.WriteLine("Se desconectó del servidor correctamente.");
@@ -72,7 +69,14 @@ public class Client : JsonHandler{
     /* Metodo HandleInput. */
     /* Maneja la entrada del usuario, la prepara y la envia al servidor. */
     public void HandleInput(){
+        //Se pide identificar
         Identify();
+        
+        //Espera a la respuesta de identificación
+        while(string.IsNullOrEmpty(userName) && connection){
+            Thread.Sleep(50);
+        }
+
         string usrInput;
         while(tcpClient.Connected && connection){
             try{
@@ -99,10 +103,12 @@ public class Client : JsonHandler{
     /* Recibe una cadena para enviarla al servidor. */
     /* Parámetro: string (El mensaje a enviar).  */
     protected void SendMessage(string message){
-        if(tcpClient.Connected){
+        if(tcpClient.Connected && stream.CanWrite){
             try{
-                writer.WriteLine(message);
-                writer.Flush();
+                Console.WriteLine(message);
+                byte[] data = Encoding.UTF8.GetBytes(message);
+                stream.Write(data, 0, data.Length);
+                stream.Flush();
             }catch(IOException ioe){
                 Console.WriteLine($"Ocurrió un error enviándo el mensaje al servidor: {ioe.Message}");
             }catch(ObjectDisposedException ode){
@@ -130,7 +136,7 @@ public class Client : JsonHandler{
                 messageBuilder.Append(message);
                 char lastChar = messageBuilder.ToString().Trim()[messageBuilder.ToString().Length -1];
 
-                if(lastChar == '}')
+                if(lastChar == '}' || connection == false)
                     break;
             }
         }catch(SocketException se){
@@ -148,16 +154,22 @@ public class Client : JsonHandler{
         Console.WriteLine("Por favor, indique su nombre de usuario (Máximo 8 caracteres)");
         string name = "";
 
-        do{
-            name = Console.ReadLine();
+        name = Console.ReadLine();
             
-            if(string.IsNullOrEmpty(name))
-                Console.WriteLine("No puede dejar este espacio en blanco");
-            if(name.Length > 8)
-                Console.WriteLine("No exceda el límite de caracteres");
-        }while(string.IsNullOrEmpty(name) || name.Length > 8);
+        if(string.IsNullOrEmpty(name)){
+            Console.WriteLine("No puede dejar este espacio en blanco");
+            Disconnect();
+            return;
+        }
+
+        if(name.Length > 8){
+            Console.WriteLine("No exceda el límite de caracteres");
+            Disconnect();
+            return;
+        }
 
         string messageIdentify = PrepareIdentify(name);
+        PrintGray("Esperando respuesta del servidor...");
         SendMessage(messageIdentify);
     }
 
