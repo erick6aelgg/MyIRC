@@ -69,9 +69,14 @@ public abstract partial class JsonHandler{
     /* Método Command. */
     /* Identifica el comando que solicita el usuario y lo maneja. */
     protected string Command(string message){
+        //Se piensa usar una alternativa para no crear siempre este arreglo.
         string[] messageArray = message.Split();
+        if(messageArray.Length >= 2 && messageArray[0].Equals("/status"))
+            return PrepareStatus(messageArray[1]);
         if(messageArray[0].Equals("/users"))
             return PrepareUsers();
+        if(messageArray.Length >= 3 && messageArray[0].Equals("/text")) 
+            return PrepareText(messageArray[1], message.Substring(message.IndexOf(' ', message.IndexOf(' ')+1)+1));
         if(messageArray[0].Equals("/disconnect") || message.Equals("/quit"))
             return PrepareDisconnect();
 
@@ -137,6 +142,12 @@ public abstract partial class JsonHandler{
         if(!string.IsNullOrEmpty(userName)){
             if(type.Equals("NEW_USER")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
+            }else if(type.Equals("NEW_STATUS")){
+                ColoredUserNameMessage(jm.username, "SERVIDOR: Se actualizó el estado de ", " a " + jm.status);
+            }else if(type.Equals("USER_LIST")){
+                PrintGray(jm.users);
+            }else if(type.Equals("TEXT_FROM")){
+                ColoredUserNameMessage(jm.username, "Mensaje de ", ": " + jm.text);
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
                 HandlePublicText(jm);
             }else if(type.Equals("DISCONNECTED")){
@@ -151,6 +162,8 @@ public abstract partial class JsonHandler{
         string operation = responseMessage.operation;
         if(operation.Equals("IDENTIFY")){
             IdentifyResponse(responseMessage);    
+        }else if(operation.Equals("TEXT")){
+            PrintGray("No se encontró el siguiente usuario: " + responseMessage.extra);
         }
     }
 

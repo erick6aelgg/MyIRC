@@ -184,7 +184,9 @@ public class Client : JsonHandler{
     private string CommandList(){
         return "-------------------- --------------------\n" +
                CommandFormat("---Comando---", "---Uso---") +
+               CommandFormat("/status <Estado>", "Cambia el estado del usuario entre los siguientes: ACTIVE, AWAY, BUSY") +
                CommandFormat("/users", "Muestra la lista de usuarios conectados al servidor") +
+               CommandFormat("/text <Destinatario>", "Envía un mensaje a un usuario en el servidor") +
                CommandFormat("/disconnect", "Desconecta al usuario del servidor") +
                CommandFormat("/quit", "Desconecta al usuario del servidor") +
                CommandFormat("/help", "Muestra la lista de comandos especiales") +
