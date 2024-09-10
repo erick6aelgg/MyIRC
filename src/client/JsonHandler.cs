@@ -69,8 +69,12 @@ public abstract partial class JsonHandler{
     /* Método Command. */
     /* Identifica el comando que solicita el usuario y lo maneja. */
     protected string Command(string message){
-        if(message.Equals("/disconnect") || message.Equals("/quit") )
-            return PrepareDisconnect();        
+        string[] messageArray = message.Split();
+        if(messageArray[0].Equals("/users"))
+            return PrepareUsers();
+        if(messageArray[0].Equals("/disconnect") || message.Equals("/quit"))
+            return PrepareDisconnect();
+
         return TextMessage(message);
     }
 
@@ -95,7 +99,7 @@ public abstract partial class JsonHandler{
     protected string PrepareUsers(){
         JsonMessage usersMessage = new JsonMessage{
             type = "USERS"
-        }
+        };
         return SearializeToJson<JsonMessage>(usersMessage);
     }
 
@@ -103,9 +107,9 @@ public abstract partial class JsonHandler{
         JsonMessage textMessage = new JsonMessage{
             type = "TEXT",
             username = userToSend,
-            text = txt;
-        }
-        return SearializeToJson<JsonMessage>(usersMessage);
+            text = txt
+        };
+        return SearializeToJson<JsonMessage>(textMessage);
     }
 
     protected string PrepareDisconnect(){
