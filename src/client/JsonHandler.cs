@@ -8,6 +8,7 @@ using System.Text; //Para Encoding.UTF8.
 using System.Text.Json; //manejo de Json.
 using System.Text.Json.Serialization; // Serialización de Json.
 using System.Security.Cryptography; //Para el hash del color en la terminal.
+using System.Collections.Generic; //Para el diccionario de la lista de usuarios.
 
 public abstract partial class JsonHandler{
     /* Para saber que usuario mando el mensaje. */
@@ -20,22 +21,22 @@ public abstract partial class JsonHandler{
 
     /* Clase interna parcial para la estructura de mensajes a enviar. */
     public partial class JsonMessage{
-        public string type{ get; set;} //Tipo de mensaje
-        public string username{ get; set;} //Usuario que lo envía
+        public string type{ get; set; } //Tipo de mensaje
+        public string username{ get; set; } //Usuario que lo envía
         public string status { get; set; } //Estado del en que estará el usuario
         public string text { get; set; } //Texto que envía el usuario
         public string roomname { get; set; } //Nombre del cuarto
         public string usernames { get; set; } //Lista de nombres usuarios a invitar
 
-        public string users { get; set; } //Lista de usuarios SOLO LO USA EL SERVIDOR
+        public Dictionary<string, string> users { get; set; } //Lista de usuarios SOLO LO USA EL SERVIDOR
     }
 
     /* Clase interna parcial para la estructura de mensajes a recibir. */
     public partial class ResponseMessage{
-        public string type{ get; set;} = "RESPONSE"; //Tipo de mensaje, ya esta definido.
-        public string operation{ get; set;} //Operación a la que se respondió
-        public string result{ get; set;} //Resultado de la operación
-        public string extra{ get; set;} //Mensaje extra del servidor
+        public string type{ get; set; } = "RESPONSE"; //Tipo de mensaje, ya esta definido.
+        public string operation{ get; set; } //Operación a la que se respondió
+        public string result{ get; set; } //Resultado de la operación
+        public string extra{ get; set; } //Mensaje extra del servidor
     }
 
     /* -------------------- Método abstracto para desconectar al cliente -------------------- */
@@ -143,9 +144,9 @@ public abstract partial class JsonHandler{
             if(type.Equals("NEW_USER")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
             }else if(type.Equals("NEW_STATUS")){
-                ColoredUserNameMessage(jm.username, "SERVIDOR: Se actualizó el estado de ", " a " + jm.status);
+                ColoredUserNameStatus(jm.username, jm.status, "SERVIDOR: Se actualizó el estado de ", " a ");
             }else if(type.Equals("USER_LIST")){
-                PrintGray(jm.users);
+                UsersList(jm.users);
             }else if(type.Equals("TEXT_FROM")){
                 ColoredUserNameMessage(jm.username, "Mensaje de ", ": " + jm.text);
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
@@ -181,6 +182,11 @@ public abstract partial class JsonHandler{
         }
     }
 
+    protected void UsersList(Dictionary<string, string> users){
+        foreach(KeyValuePair<string, string> us in users)
+            ColoredUserNameStatus(us.Key, us.Value, "Usuario: ", " Estado: ");
+    }
+
     /* Método HandlePublicText. */
     /* Imprime en pantalla el nombre del usuario que envió un mensaje y el mensaje. */
     private void HandlePublicText(JsonMessage jsonMessage){
@@ -189,7 +195,7 @@ public abstract partial class JsonHandler{
         ColoredUserNameMessage(usr, "", ": " + msj);
     }
 
-    /* -------------------- Colores en la terminal para los usuarios -------------------- */
+    /* -------------------- Colores en la terminal para los usuarios y sus estados -------------------- */
 
     /* Método para imprimir con color gris */
     protected void PrintGray(string str){
@@ -198,8 +204,29 @@ public abstract partial class JsonHandler{
         Console.ResetColor();
     }
 
+    /* Método para imprimir con color verde */
+    protected void PrintGreen(string str){
+        Console.ForegroundColor = ConsoleColor.Green;
+        Console.WriteLine(str);
+        Console.ResetColor();
+    }
+
+    /* Método para imprimir con color amarillo */
+    protected void PrintYellow(string str){
+        Console.ForegroundColor = ConsoleColor.Yellow;
+        Console.WriteLine(str);
+        Console.ResetColor();
+    }
+
+    /* Método para imprimir con color amarillo */
+    protected void PrintRed(string str){
+        Console.ForegroundColor = ConsoleColor.Red;
+        Console.WriteLine(str);
+        Console.ResetColor();
+    }
+
     /* Color personalizado según el usuario */
-    private void ColoredUserNameMessage(string user, string pre = "", string final = ""){
+    private void ColoredUserName(string user, string pre = "", string final = ""){
         if(!string.IsNullOrEmpty(pre))
             Console.Write(pre);
         
@@ -213,8 +240,30 @@ public abstract partial class JsonHandler{
         Console.ResetColor();
         if(!string.IsNullOrEmpty(final))
             Console.Write(final);
+    }
 
+    /* Color personalizado según el usuario, con salto de linea */
+    private void ColoredUserNameMessage(string user, string pre = "", string final = ""){
+        ColoredUserName(user, pre, final);
         Console.WriteLine();
+    }
+
+    /* Color personalizado según el usuario y su estado en un color determinado */
+    private void ColoredUserNameStatus(string user, string status, string pre = "", string final = ""){
+        ColoredUserName(user, pre, final);
+        PrintUserStatus(status);
+    }
+
+    /* Color para imprimir el estado */
+    private void PrintUserStatus(string status){
+        if(status.Equals("ACTIVE"))
+            PrintGreen(status);
+        else if(status.Equals("AWAY"))
+            PrintYellow(status);
+        else if(status.Equals("BUSY"))
+            PrintRed(status);
+        else
+            Console.WriteLine(status);
     }
 
     /* Se hace un hash según el nombre de usuario */

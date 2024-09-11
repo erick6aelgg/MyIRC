@@ -19,7 +19,7 @@ public class Client : JsonHandler{
     private NetworkStream stream;
     private Thread readThread;
     private Thread writeThread;
-    protected bool connection;
+    private bool connection;
 
     /* Constructor de la clase Client */
     public Client(string serverIp, int serverPort ){
@@ -184,14 +184,14 @@ public class Client : JsonHandler{
     private string CommandList(){
         return "-------------------- --------------------\n" +
                CommandFormat("---Comando---", "---Uso---") +
-               CommandFormat("/status <Estado>", "Cambia el estado del usuario entre los siguientes: ACTIVE, AWAY, BUSY") +
-               CommandFormat("/users", "Muestra la lista de usuarios conectados al servidor") +
-               CommandFormat("/text <Destinatario>", "Envía un mensaje a un usuario en el servidor") +
-               CommandFormat("/disconnect", "Desconecta al usuario del servidor") +
-               CommandFormat("/quit", "Desconecta al usuario del servidor") +
-               CommandFormat("/help", "Muestra la lista de comandos especiales") +
+               CommandFormat("/status <Estado>", "Cambia el estado del usuario (ACTIVE, AWAY, BUSY).") +
+               CommandFormat("/users", "Muestra la lista de usuarios conectados al servidor.") +
+               CommandFormat("/text <Destinatario>", "Envía un mensaje a un usuario en el servidor.") +
+               CommandFormat("/disconnect", "Desconecta al usuario del servidor.") +
+               CommandFormat("/quit", "Desconecta al usuario del servidor.") +
+               CommandFormat("/help", "Muestra la lista de comandos especiales.") +
                "\n-------------------- ----------------------------------------------" +
-               "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público" +
+               "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público." +
                "\n-------------------------------------------------------------------";
     }
 
