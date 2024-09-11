@@ -140,11 +140,11 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo
         if(type == "IDENTIFY"){
             handleIdentify(jason, clientInfo);
         }else if(type == "STATUS"){
-            //Falta implementar
+            handleStatus(jason, clientInfo);
         }else if(type == "USERS"){
-            //Falta implementar
+            handleUsers(clientInfo);
         }else if(type == "TEXT"){
-            //Falta implementar
+            handleText(jason, clientInfo);
         }else if(type == "PUBLIC_TEXT"){
             handlePublicText(jason, clientInfo);
         }else if(type == "NEW_ROOM"){
@@ -255,7 +255,7 @@ void Server::handleUsers(const shared_ptr<ClientInfo> clientInfo){
         for(auto& [userName, ci] : clientsInfos)
             users[userName] = ci->statusToString();
         userList["users"] = users;
-        sendClient(userList.dump(), clientInfo);
+        sendClient(userList.dump(4), clientInfo);
     }
 
 /*
@@ -269,13 +269,13 @@ void Server::handleText(const json& jason, const shared_ptr<ClientInfo> clientIn
         txt["type"] = "TEXT_FROM";
         txt["username"] = clientInfo->userName;
         txt["text"] = jason["text"];
-        sendClient(txt, it->second);
+        sendClient(txt.dump(), it->second);
     }else{
         txt["type"] = "RESPONSE";
         txt["operation"] = "TEXT";
         txt["result"] = "NO_SUCH_USER";
         txt["extra"] = jason["username"];
-        sendClient(txt, clientInfo);
+        sendClient(txt.dump(), clientInfo);
     }    
 }
 
