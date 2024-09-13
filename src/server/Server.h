@@ -8,7 +8,7 @@
 
 #include "Status.h"
 #include "ClientInfo.h"
-#include "Room.h"
+#include "Room.cpp"
 #include "JsonMaker.cpp"
 
 #include <thread> //Permite hilos
@@ -52,6 +52,7 @@ class Server {
         void handleUsers(const shared_ptr<ClientInfo> client_info);
         void handleText(const json& recived_json, const shared_ptr<ClientInfo> client_info);
         void handlePublicText(const json& recived_json, const shared_ptr<ClientInfo> client_info);
+        void handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo> client_info);
         void handleDisconnect(shared_ptr<ClientInfo> client_info);
 
     public:

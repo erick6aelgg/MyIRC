@@ -114,7 +114,7 @@ json JsonMaker::makeTextNoUser(string username){
     return no_user;
 }
 
-/* ------------------------------ Públic text ------------------------------ */
+/* ------------------------------ Public text ------------------------------ */
 
 /* *
  * Implementación de makePublicText.
@@ -126,6 +126,34 @@ json JsonMaker::makePublicText(string username, string text){
     public_text["username"] = username;
     public_text["text"] = text;
     return public_text;
+}
+
+/* ------------------------------ New room ------------------------------ */
+
+/* *
+ * Implementación de makeRoomSuccess.
+ * Regresa un JSON para avisar la creación exitosa del cuarto.
+ */
+json JsonMaker::makeRoomSuccess(string roomname){
+    json room_succes;
+    room_succes["type"] = "RESPONSE";
+    room_succes["operation"] = "NEW_ROOM";
+    room_succes["result"] = "SUCCES";
+    room_succes["extra"] = roomname;
+    return room_succes;
+}
+
+/* *
+ * Implementación de makeRoomSuccess.
+ * Regresa un JSON para avisar que el nombre del cuarto ya existe.
+ */
+json JsonMaker::makeRoomExists(string roomname){
+    json room_exists;
+    room_exists["type"] = "RESPONSE";
+    room_exists["operation"] = "NEW_ROOM";
+    room_exists["result"] = "ROOM_ALREADY_EXISTS";
+    room_exists["extra"] = roomname;
+    return room_exists;
 }
 
 /* ------------------------------ Disconnect ------------------------------ */

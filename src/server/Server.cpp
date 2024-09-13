@@ -290,6 +290,26 @@ void Server::handlePublicText(const json& recived_json, const shared_ptr<ClientI
     broadcastMessage(client_info, public_text.dump());
 }
 
+/* ------------------------------ New Room ------------------------------ */
+
+/* *
+ * Implementación de handleNewRoom.
+ * Maneja la petición de crear un cuarto.
+ */
+void Server::handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo> client_info) {
+    json room_response;
+    string room_name = recived_json["roomname"];
+    auto it = rooms.find(room_name);
+    if(it != rooms.end()){
+        rooms[room_name] = make_shared<Room>(client_info);
+        room_response = JsonMaker::makeRoomSuccess(room_name);
+    }else{
+        room_response = JsonMaker::makeRoomExists(room_name);
+    }
+
+    sendToClient(client_info, room_response);
+}
+
 /* ------------------------------ Disconnect ------------------------------ */
 
 /* *

@@ -32,6 +32,9 @@ class JsonMaker {
 
         static json makePublicText(string username, string text);
 
+        static json makeRoomSuccess(string roomname);
+        static json makeRoomExists(string roomname);
+
         static json makeDisconnectAdvice(string username);
 };
 
