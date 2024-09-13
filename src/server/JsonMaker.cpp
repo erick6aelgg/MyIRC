@@ -196,6 +196,52 @@ json JsonMaker::makeInviteNoUser(string username) {
     return no_user;
 }
 
+/* ------------------------------ Join room ------------------------------ */
+
+/* *
+ * Implementación de makeJoinSuccess.
+ * Regresa un JSON para avisar que el un usuario invitado pudo unirse al cuarto.
+ */
+json JsonMaker::makeJoinSuccess(string roomname) {
+    json join_success;
+    join_success["type"] = "RESPONSE";
+    join_success["operation"] = "JOIN_ROOM";
+    join_success["result"] = "SUCCESS";
+    join_success["extra"] = roomname;
+    return join_success;
+}
+
+/* *
+ * Implementación de makeJoinedRoom.
+ * Regresa un JSON para avisar que un usuario se unió al cuarto.
+ */
+json JsonMaker::makeJoinedRoom(string roomname, string username) {
+    json joined;
+    joined["type"] = "JOINED_ROOM";
+    joined["roomname"] = roomname;
+    joined["username"] = username;
+    return joined;
+}
+
+/* *
+ * Implementación de makeJoinNoRoom.
+ * Regresa un JSON para avisar que el cuarto a unirse no existe.
+ */
+json JsonMaker::makeJoinNoRoom(string roomname) {
+    return JsonMaker::makeInviteNoRoom(roomname);
+}
+
+/* *
+ * Implementación de makeJoinNotInvited.
+ * Regresa un JSON para avisar que el usuario no fue invitado al cuarto.
+ */
+json JsonMaker::makeJoinNotInvited(string roomname) {
+    json not_invited;
+    not_invited["type"] = "RESPONSE";
+    not_invited["operation"] = "JOIN_ROOM";
+    not_invited["result"] = "NOT_INVITED";
+    return not_invited;
+}
 
 /* ------------------------------ Disconnect ------------------------------ */
 
