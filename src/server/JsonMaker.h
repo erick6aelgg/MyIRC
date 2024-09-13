@@ -35,6 +35,10 @@ class JsonMaker {
         static json makeRoomSuccess(string roomname);
         static json makeRoomExists(string roomname);
 
+        static json makeInvitation(string username, string roomname);
+        static json makeInviteNoRoom(string roomname);
+        static json makeInviteNoUser(string roomname);
+
         static json makeDisconnectAdvice(string username);
 };
 

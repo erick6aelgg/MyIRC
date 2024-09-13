@@ -156,6 +156,47 @@ json JsonMaker::makeRoomExists(string roomname){
     return room_exists;
 }
 
+/* ------------------------------ Invite ------------------------------ */
+
+/* *
+ * Implementación de makeInvitation.
+ * Regresa un JSON para invitar a un usuario a un cuarto.
+ */
+json JsonMaker::makeInvitation(string username, string roomname) {
+    json invitation;
+    invitation["type"] = "INVITATION";
+    invitation["username"] = username;
+    invitation["roomname"] = roomname;
+    return invitation;
+}
+
+/* *
+ * Implementación de makeInviteNoRoom.
+ * Regresa un JSON para avisar que el cuarto no existe.
+ */
+json JsonMaker::makeInviteNoRoom(string roomname) {
+    json no_room;
+    no_room["type"] = "RESPONSE";
+    no_room["operation"] = "INVITE";
+    no_room["result"] = "NO_SUCH_ROOM";
+    no_room["extra"] = roomname;
+    return no_room;
+}
+
+/* *
+ * Implementación de makeInviteNoUser.
+ * Regresa un JSON para avisar que el un usuario invitado no existe.
+ */
+json JsonMaker::makeInviteNoUser(string username) {
+    json no_user;
+    no_user["type"] = "RESPONSE";
+    no_user["operation"] = "INVITE";
+    no_user["result"] = "NO_SUCH_USER";
+    no_user["extra"] = username;
+    return no_user;
+}
+
+
 /* ------------------------------ Disconnect ------------------------------ */
 
 /* *
