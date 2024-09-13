@@ -19,6 +19,7 @@ class JsonMaker {
     private:
         static json responseNoUser(string operation, string username);
         static json responseNoRoom(string operation, string roomname);
+        static json reponseNotJoined(string operation, string roomname);
     
     public:
         static json makeInvalid();
@@ -51,6 +52,10 @@ class JsonMaker {
         static json makeRoomUsers(string roomname, unordered_map<string, string> users_in_room);
         static json makeUsersNoRoom(string roomname);
         static json makeRoomUsersNotJoined(string roomname);
+
+        static json makeRoomTextFrom(string roomname, string username, string text);
+        static json makeNoRoomTextFrom(string roomname);
+        static json makeRoomTextNotJoined(string roomname);
 
         static json makeDisconnectAdvice(string username);
 };

@@ -26,6 +26,15 @@ json JsonMaker::responseNoRoom(string operation, string roomname){
     return no_room;
 }
 
+json JsonMaker::reponseNotJoined(string operation, string roomname){
+    json not_joined;
+    not_joined["type"] = "RESPONSE";
+    not_joined["operation"] = operation;
+    not_joined["result"] = "NOT_JOINED";
+    not_joined["extra"] = roomname;
+    return not_joined;
+}
+
 /* ------------------------------ Invalid ------------------------------ */
 
 /* *
@@ -275,12 +284,38 @@ json JsonMaker::makeUsersNoRoom(string roomname) {
  * Regresa un JSON avisando que el usuario no se unió a ese cuarto.
  */
 json JsonMaker::makeRoomUsersNotJoined(string roomname) {
-   json users_not_joined;
-   users_not_joined["type"] = "RESPONSE";
-   users_not_joined["operation"] = "ROOM_USERS";
-   users_not_joined["result"] = "NOT_JOINED";
-   users_not_joined["extra"] = roomname;
-   return users_not_joined;
+   return reponseNotJoined("ROOM_USERS", roomname);
+}
+
+/* ------------------------------ Room text ------------------------------ */
+
+/* *
+ * Implementación de makeRoomTextFrom.
+ * Regresa un JSON que incluye texto y será enviado a un cuarto.
+ */
+json JsonMaker::makeRoomTextFrom(string roomname, string username, string text) {
+    json room_text;
+    room_text["type"] = "ROOM_TEXT_FROM";
+    room_text["roomname"] = roomname;
+    room_text["username"] = username;
+    room_text["text"] = text;
+    return room_text;
+}
+
+/* *
+ * Implementación de makeNoRoomTextFrom.
+ * Regresa un JSON que incluye texto y será enviado a un cuarto.
+ */
+json JsonMaker::makeNoRoomTextFrom(string roomname) {
+    return responseNoRoom("ROOM_TEXT", roomname);
+}
+
+/* *
+ * Implementación de makeRoomTextNotJoined.
+ * Regresa un JSON que incluye texto y será enviado a un cuarto.
+ */
+json JsonMaker::makeRoomTextNotJoined(string roomname) {
+    return reponseNotJoined("ROOM_TEXT", roomname);
 }
 
 /* ------------------------------ Disconnect ------------------------------ */
