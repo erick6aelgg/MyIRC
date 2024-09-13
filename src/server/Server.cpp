@@ -135,6 +135,19 @@ void Server::broadcastMessage(const shared_ptr<ClientInfo> client_info, const st
 }
 
 /* *
+ * Implementación de broadcastMessage
+ * Para envíar un mensaje a todos los clientes exceptuando al remitente
+ */
+void Server::roomMessage(const shared_ptr<ClientInfo> client_info, const string& message, const string roomname){
+    auto it = rooms.find(roomname);
+    for (const auto& [username, ci] : it->second->clientsInRoom()) {
+        if (ci->getSocket() != client_info->getSocket()) {
+            send(ci->getSocket(), message.c_str(), message.size(), 0);
+        }
+    }
+}
+
+/* *
  * Implementación de userExists.
  * Para envíar saber si el usuario existe.
  */
@@ -181,7 +194,7 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
         }else if(type == "ROOM_USER_LIST") {
             handleRoomUsers(recived_json, client_info);
         } else if(type == "ROOM_TEXT") {
-            //Falta implementar
+            handleRoomText(recived_json, client_info);
         } else if(type == "LEAVE_ROOM") {
             //Falta implementar
         } else if(type == "DISCONNECT") {
@@ -381,10 +394,10 @@ void Server::handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> cli
         join_result = JsonMaker::makeJoinSuccess(roomname);
         it->second->addUser(client_info);
         client_info->invitationExpire(roomname);
-        //Falta avisar a los demás usuarios
-    }else if(!roomExists(roomname)) {
+        roomMessage(client_info, JsonMaker::makeJoinedRoom(roomname, client_info->getUsername()).dump(), roomname);
+    } else if(!roomExists(roomname)) {
         join_result = JsonMaker::makeJoinNoRoom(roomname);
-    }else{
+    } else {
         join_result = JsonMaker::makeJoinNotInvited(roomname);
     }
     
@@ -415,6 +428,33 @@ void Server::handleRoomUsers(const json& recived_json,const shared_ptr<ClientInf
     sendToClient(client_info, room_user_result.dump());
 }
 
+/* ------------------------------ Room text ------------------------------ */
+
+/* *
+ * Implementación de handleRoomUsers.
+ * Maneja la petición de unirse mostrar los usuarios de un cuarto.
+ */
+void Server::handleRoomText(const json& recived_json,const shared_ptr<ClientInfo> client_info) {
+    string roomname = recived_json["roomname"];
+    string text = recived_json["text"];
+    json room_text_result;
+
+    auto it = rooms.find(roomname);
+    if(it != rooms.end()){
+        if(it->second->searchUser(client_info)){
+            room_text_result = JsonMaker::makeRoomTextFrom(roomname, client_info->getUsername(), text);
+            roomMessage(client_info, room_text_result.dump(), roomname);
+        }else{
+            room_text_result = JsonMaker::makeRoomTextNotJoined(roomname);
+            sendToClient(client_info, room_text_result.dump());
+        }
+    }else{
+        room_text_result = JsonMaker::makeNoRoomTextFrom(roomname);
+        sendToClient(client_info, room_text_result.dump());
+    }
+    
+    
+}
 
 /* ------------------------------ Disconnect ------------------------------ */
 

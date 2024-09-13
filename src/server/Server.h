@@ -43,6 +43,7 @@ class Server {
         void disconnect(shared_ptr<ClientInfo> client_info);
         void sendToClient(const shared_ptr<ClientInfo> client_info, const string& message);
         void broadcastMessage(const shared_ptr<ClientInfo> client_info, const string& message);
+        void roomMessage(const shared_ptr<ClientInfo> client_info, const string& message, const string roomname);
         void handleJson(const string& message, shared_ptr<ClientInfo> client_info);
         bool userExists(string username);
         bool roomExists(string roomname);
@@ -58,6 +59,7 @@ class Server {
         void handleInvite(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleRoomUsers(const json& recived_json, shared_ptr<ClientInfo> client_info);
+        void handleRoomText(const json& recived_json,const shared_ptr<ClientInfo> client_info);
         void handleDisconnect(shared_ptr<ClientInfo> client_info);
 
     public:
