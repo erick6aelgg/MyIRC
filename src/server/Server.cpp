@@ -135,6 +135,24 @@ void Server::broadcastMessage(const shared_ptr<ClientInfo> client_info, const st
 }
 
 /* *
+ * Implementación de userExists.
+ * Para envíar saber si el usuario existe.
+ */
+bool Server::userExists(string username){
+    auto it = clients_infos.find(username);
+    return it != clients_infos.end();
+}
+
+/* *
+ * Implementación de roomExists.
+ * Para envíar saber si el cuarto existe.
+ */
+bool Server::roomExists(string roomname) {
+    auto it = rooms.find(roomname);
+    return it != rooms.end();
+}
+
+/* *
  * Implementación de handlejson
  * Para leer el json recibido y generar una respuesta de ser necesario
  */
@@ -202,8 +220,7 @@ void Server::handleIdentify(const json& recived_json, shared_ptr<ClientInfo> cli
 
     json IdentifyResult;
 
-    auto it = clients_infos.find(username);
-    if(it != clients_infos.end()){
+    if(userExists(username)){
         IdentifyResult = JsonMaker::makeIdentifyUserExists(username);
         sendToClient(client_info, IdentifyResult.dump());
         client_info->closeSocket();
@@ -278,7 +295,6 @@ void Server::handleText(const json& recived_json, const shared_ptr<ClientInfo> c
         text = JsonMaker::makeTextFrom(client_info->getUsername(), recived_json["text"]);
         sendToClient(it->second, text.dump());
     }else{
-        cout << "no" << endl;
         text = JsonMaker::makeTextNoUser(recived_json["username"]);
         sendToClient(client_info, text.dump());
     }    
@@ -303,14 +319,13 @@ void Server::handlePublicText(const json& recived_json, const shared_ptr<ClientI
  */
 void Server::handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
     json room_response;
-    string room_name = recived_json["roomname"];
-    auto it = rooms.find(room_name);
-    if(it != rooms.end()){
-        rooms[room_name] = make_shared<Room>(client_info);
-        room_response = JsonMaker::makeRoomSuccess(room_name);
-        client_info->joinRoom(room_name);
+    string roomname = recived_json["roomname"];
+    if(!roomExists(roomname)){
+        rooms[roomname] = make_shared<Room>(client_info);
+        room_response = JsonMaker::makeRoomSuccess(roomname);
+        client_info->joinRoom(roomname);
     }else{
-        room_response = JsonMaker::makeRoomExists(room_name);
+        room_response = JsonMaker::makeRoomExists(roomname);
     }
 
     sendToClient(client_info, room_response);
@@ -327,16 +342,15 @@ void Server::handleInvite(const json& recived_json, const shared_ptr<ClientInfo>
     string roomname = recived_json["roomname"];
     vector<string> usernames = recived_json["usernames"].get<vector<string>>();
     
-    auto it = rooms.find(roomname);
-    if(it == rooms.end()){
+    
+    if(!roomExists(roomname)){
         invite_result = JsonMaker::makeInviteNoRoom(roomname);
         sendToClient(client_info, invite_result.dump());
         return;
     }
         
     for(string username : usernames) {
-        auto ite = clients_infos.find(username);
-        if(ite == clients_infos.end()){
+        if(!userExists(username)){
             invite_result = JsonMaker::makeInviteNoUser(username);
             sendToClient(client_info, invite_result.dump());
             return;
@@ -347,7 +361,28 @@ void Server::handleInvite(const json& recived_json, const shared_ptr<ClientInfo>
     for(string username : usernames){
         auto ite = clients_infos.find(username);
         sendToClient(ite->second, invite_result.dump());
+        ite->second->invite(roomname);
     }
+}
+
+/* ------------------------------ Join Room ------------------------------ */
+
+void Server::handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
+    string roomname = recived_json["roomname"];
+    json join_result;
+    auto it = rooms.find(roomname);
+    if(it != rooms.end() && client_info->isInvited(roomname)) {
+        join_result = JsonMaker::makeJoinSuccess(roomname);
+        it->second->addUser(client_info);
+        client_info->invitationExpire(roomname);
+        //Falta avisar a los demás usuarios
+    }else if(!roomExists(roomname)) {
+        join_result = JsonMaker::makeJoinNoRoom(roomname);
+    }else{
+        join_result = JsonMaker::makeJoinNotInvited(roomname);
+    }
+    
+    sendToClient(client_info, join_result.dump());    
 }
 
 /* ------------------------------ Disconnect ------------------------------ */
@@ -361,3 +396,4 @@ void Server::handleDisconnect(shared_ptr<ClientInfo> client_info) {
     broadcastMessage(client_info, disconnect_json.dump());
     disconnect(client_info);
 }
+
