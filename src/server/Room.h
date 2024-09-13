@@ -1,3 +1,7 @@
+/* *
+ * Cabecera de Room, para el manejo de cuartos.
+ */
+
 #ifndef ROOM_H
 #define ROOM_H
 

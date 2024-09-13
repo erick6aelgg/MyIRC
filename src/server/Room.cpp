@@ -1,3 +1,7 @@
+/* *
+ * Implementaciones de los métodos de "Room.h"
+ */
+
 #include "Room.h"
 
 using namespace std;

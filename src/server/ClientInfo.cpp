@@ -1,3 +1,7 @@
+/* *
+ * Implementaciones de los métodos de "ClientInfo.h"
+ */
+
 #include "ClientInfo.h"
 
 using namespace std;
@@ -48,3 +52,6 @@ string ClientInfo::statusToString() {
     }
 }
 
+void ClientInfo::closeSocket(){
+    close(socket);
+}

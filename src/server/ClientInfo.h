@@ -1,6 +1,7 @@
 /* *
- * Cabecera de ClientInfo, acceder al estado del cliente.
+ * Cabecera de ClientInfo, para acceder al estado del cliente.
  */
+
 #ifndef CLIENTINFO_H
 #define CLIENTINFO_H
 
@@ -30,6 +31,7 @@ class ClientInfo {
         void stringToStatus(string new_status);
     
         string statusToString();
+        void closeSocket();
 };
 
 #endif
