@@ -16,6 +16,10 @@ using namespace std;
 using json = nlohmann::json;
 
 class JsonMaker {
+    private:
+        static json responseNoUser(string operation, string username);
+        static json responseNoRoom(string operation, string roomname);
+    
     public:
         static json makeInvalid();
 
@@ -37,12 +41,16 @@ class JsonMaker {
 
         static json makeInvitation(string username, string roomname);
         static json makeInviteNoRoom(string roomname);
-        static json makeInviteNoUser(string roomname);
+        static json makeInviteNoUser(string username);
 
         static json makeJoinSuccess(string roomname);
         static json makeJoinedRoom(string roomname, string username);
         static json makeJoinNoRoom(string roomname);
         static json makeJoinNotInvited(string roomname);
+
+        static json makeRoomUsers(string roomname, unordered_map<string, string> users_in_room);
+        static json makeUsersNoRoom(string roomname);
+        static json makeRoomUsersNotJoined(string roomname);
 
         static json makeDisconnectAdvice(string username);
 };

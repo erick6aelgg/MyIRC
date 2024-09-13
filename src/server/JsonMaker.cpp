@@ -6,6 +6,26 @@
 
 #include "../../lib/json.hpp"
 
+/* ------------------------------ Auxiliares ------------------------------ */
+
+json JsonMaker::responseNoUser(string operation,string username){
+    json no_user;
+    no_user["type"] = "RESPONSE";
+    no_user["operation"] = operation;
+    no_user["result"] = "NO_SUCH_USER";
+    no_user["extra"] = username;
+    return no_user;
+}
+
+json JsonMaker::responseNoRoom(string operation, string roomname){
+    json no_room;
+    no_room["type"] = "RESPONSE";
+    no_room["operation"] = operation;
+    no_room["result"] = "NO_SUCH_ROOM";
+    no_room["extra"] = roomname;
+    return no_room;
+}
+
 /* ------------------------------ Invalid ------------------------------ */
 
 /* *
@@ -106,12 +126,7 @@ json JsonMaker::makeTextFrom(string username, string text){
  * Regresa un JSON para notificar que no existe el remitente.
  */
 json JsonMaker::makeTextNoUser(string username){
-    json no_user;
-    no_user["type"] = "RESPONSE";
-    no_user["operation"] = "TEXT";
-    no_user["result"] = "NO_SUCH_USER";
-    no_user["extra"] = username;
-    return no_user;
+    return JsonMaker::responseNoUser("TEXT", username);
 }
 
 /* ------------------------------ Public text ------------------------------ */
@@ -175,12 +190,7 @@ json JsonMaker::makeInvitation(string username, string roomname) {
  * Regresa un JSON para avisar que el cuarto no existe.
  */
 json JsonMaker::makeInviteNoRoom(string roomname) {
-    json no_room;
-    no_room["type"] = "RESPONSE";
-    no_room["operation"] = "INVITE";
-    no_room["result"] = "NO_SUCH_ROOM";
-    no_room["extra"] = roomname;
-    return no_room;
+    return JsonMaker::responseNoRoom("INVITE", roomname);
 }
 
 /* *
@@ -188,12 +198,7 @@ json JsonMaker::makeInviteNoRoom(string roomname) {
  * Regresa un JSON para avisar que el un usuario invitado no existe.
  */
 json JsonMaker::makeInviteNoUser(string username) {
-    json no_user;
-    no_user["type"] = "RESPONSE";
-    no_user["operation"] = "INVITE";
-    no_user["result"] = "NO_SUCH_USER";
-    no_user["extra"] = username;
-    return no_user;
+    return JsonMaker::responseNoUser("INVITE", username);
 }
 
 /* ------------------------------ Join room ------------------------------ */
@@ -228,7 +233,7 @@ json JsonMaker::makeJoinedRoom(string roomname, string username) {
  * Regresa un JSON para avisar que el cuarto a unirse no existe.
  */
 json JsonMaker::makeJoinNoRoom(string roomname) {
-    return JsonMaker::makeInviteNoRoom(roomname);
+    return JsonMaker::responseNoRoom("JOIN_ROOM", roomname);
 }
 
 /* *
@@ -241,6 +246,41 @@ json JsonMaker::makeJoinNotInvited(string roomname) {
     not_invited["operation"] = "JOIN_ROOM";
     not_invited["result"] = "NOT_INVITED";
     return not_invited;
+}
+
+/* ------------------------------ Room users ------------------------------ */
+
+/* *
+ * Implementación de makeRoomUsers.
+ * Regresa un JSON mostrando los usuarios en un cuarto.
+ */
+json JsonMaker::makeRoomUsers(string roomname, unordered_map<string, string> users_in_room) {
+   json room_users;
+   room_users["type"] = "ROOM_USER_LIST";
+   room_users["roomname"] = roomname;
+   room_users["users"] = users_in_room;
+   return room_users;
+}
+
+/* *
+ * Implementación de makeUsersNoRoom.
+ * Regresa un JSON avisando que no existe ese cuarto.
+ */
+json JsonMaker::makeUsersNoRoom(string roomname) {
+   return responseNoRoom("ROOM_USERS", roomname);
+}
+
+/* *
+ * Implementación de makeRoomUsersNotJoined.
+ * Regresa un JSON avisando que el usuario no se unió a ese cuarto.
+ */
+json JsonMaker::makeRoomUsersNotJoined(string roomname) {
+   json users_not_joined;
+   users_not_joined["type"] = "RESPONSE";
+   users_not_joined["operation"] = "ROOM_USERS";
+   users_not_joined["result"] = "NOT_JOINED";
+   users_not_joined["extra"] = roomname;
+   return users_not_joined;
 }
 
 /* ------------------------------ Disconnect ------------------------------ */
