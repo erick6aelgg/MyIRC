@@ -1,7 +1,7 @@
-/*
-    Clase Server
-    Implementa los métodos del header "Server.h"
-*/
+/* * 
+ * Clase Server
+ * Implementa los métodos del header "Server.h"
+ */
 
 #include "Server.h" //Header del servidor
 #include <unistd.h> //Manejo de sockets
@@ -10,312 +10,294 @@
 
 using namespace std;
 
-/*
-    Implementación del constructor.
-    Se recibe un entero que tomará el valor del puerto.
-    Se toma el espacio que utilizaremos para la dirección Ip.
-*/
-Server::Server(string ipAddress, int port) : ipAddress(ipAddress), port(port){
+/* *
+ * Implementación del constructor.
+ * Se recibe un string que tomará el valor de la dirección Ip.
+ * Se recibe un int que tomará el valor del puerto.
+ */
+Server::Server(string _ip_address, int _port) : ip_address(_ip_address), port(_port) {
     //Crea el socket
-    serverSocket = socket(AF_INET, SOCK_STREAM, 0);
-    if(serverSocket < 0)
+    server_socket = socket(AF_INET, SOCK_STREAM, 0);
+    if(server_socket < 0)
         throw runtime_error("Error al crear el socket");
     
-    memset(&serverAddress, 0, sizeof(serverAddress));
-    serverAddress.sin_family = AF_INET;
-    serverAddress.sin_addr.s_addr=inet_addr(ipAddress.c_str());
-    serverAddress.sin_port = htons(port);
+    memset(&server_address, 0, sizeof(server_address));
+    server_address.sin_family = AF_INET;
+    server_address.sin_addr.s_addr=inet_addr(ip_address.c_str());
+    server_address.sin_port = htons(port);
     
     //Asocia el socket al puerto
-    if(bind(serverSocket, (struct sockaddr*)&serverAddress, sizeof(serverAddress)) < 0){
-        close(serverSocket);
+    if(bind(server_socket, (struct sockaddr*)&server_address, sizeof(server_address)) < 0) {
+        close(server_socket);
         throw runtime_error("Error al enlazar el socket");
     }
 
     //Escucha para las conexiones entrantes.
     //Permite escuchar el máximo de clientes como el dispositivo soporte.
-    if(listen(serverSocket, SOMAXCONN) < 0){
-        close(serverSocket);
+    if(listen(server_socket, SOMAXCONN) < 0) {
+        close(server_socket);
         throw runtime_error("Error al escuchar con el socket");
     }
 }
 
-/*
-    Implementación del destructor
-    Cierra el servidor asegurandose de que
-    los clientes terminaron de ejecutarse
-*/
-Server::~Server(){
-    close(serverSocket);
-    for(auto& thr : clientsThreads){
+/* *
+ * Implementación del destructor.
+ * Cierra el servidor asegurandose de que
+ * los clientes terminaron de ejecutarse.
+ */
+Server::~Server() {
+    close(server_socket);
+    for(auto& thr : clients_threads) {
         if(thr.joinable())
             thr.join();
     }
 }
 
-/*
-    Implementación de start
-    Inicializa el servidor
-*/
+/* *
+ * Implementación de start.
+ * Inicializa el servidor.
+ */
 void Server::start(){
-    cout << "Se inicializó el servidor" << endl << "Puerto: " << port << endl << "Ip: " << ipAddress << endl;
+    cout << "Se inicializó el servidor" << endl << "Dirección Ip: " << ip_address << endl << "Puerto: " << port << endl;
     
-    while(true){
-        int newSocket = accept(serverSocket, nullptr, nullptr);
-        if(newSocket < 0)
+    while(true) {
+        int new_socket = accept(server_socket, nullptr, nullptr);
+        if(new_socket < 0)
             continue;
         
-        auto clientInfo = make_shared<ClientInfo>(newSocket, "", ClientInfo::Status::ACTIVE);
-
-        clientsThreads.emplace_back(&Server::handleClient, this, clientInfo);
+        auto client_info = make_shared<ClientInfo>(new_socket, "", Status::ACTIVE);
+        clients_threads.emplace_back(&Server::handleClient, this, client_info);
     }
 }
 
-/*
-    Implementación del clientHandle
-    Maneja la solicitud del cliente
-*/
-void Server::handleClient(shared_ptr<ClientInfo> clientInfo){
+/* *
+ * Implementación del clientHandle.
+ * Maneja la solicitud del cliente.
+ */
+void Server::handleClient(shared_ptr<ClientInfo> client_info) {
     char buffer[512];
     int bytesRead;
     
     //Interacción de un cliente con el resto 
-    while((bytesRead = read(clientInfo->socket, buffer, sizeof(buffer) - 1)) > 0){
+    while((bytesRead = read(client_info->getSocket(), buffer, sizeof(buffer) - 1)) > 0) {
         buffer[bytesRead] = '\0';
         string message(buffer);
-        handleJson(message, clientInfo);
-        if(clientInfo->userName.empty() ||clientInfo->socket == -1)
+        handleJson(message, client_info);
+        if(client_info->getSocket() == -1)
             break;
     }
-    if(clientInfo->socket != -1)
-        disconnect(clientInfo);
+    
+    if(client_info->getSocket() != -1)
+        disconnect(client_info);
 }
 
-/*
-    Implementación del método disconnect.
-    Elimina al usuario de los registros
+/* *
+ * Implementación del método disconnect.
+ * Elimina al usuario de los registros.
  */
-void Server::disconnect(shared_ptr<ClientInfo> clientInfo){
+void Server::disconnect(shared_ptr<ClientInfo> client_info) {
     //Quita al cliente de los clientes registrados 
-    auto client = clientsInfos.find(clientInfo->userName);
+    auto it = clients_infos.find(client_info->getUsername());
     
-    if(client != clientsInfos.end())
-        clientsInfos.erase(client);    
+    if(it != clients_infos.end())
+        clients_infos.erase(it);    
 
     //Desconecta el socket del cliente
-    if(clientInfo->socket != -1)
-        close(clientInfo->socket);
+    if(client_info->getSocket() != -1)
+        client_info->closeSocket();
 }
 
-/*
-    Implementación de sendClient
-    Para enviar mensaje a un cliente en especifico
+/* *
+ * Implementación de sendToClient
+ * Para enviar mensaje a un cliente en especifico
  */
-void Server::sendClient(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    send(clientInfo->socket, message.c_str(), message.size(), 0);
+void Server::sendToClient(const shared_ptr<ClientInfo> client_info, const string& message){
+        cout << message << endl; 
+
+    send(client_info->getSocket(), message.c_str(), message.size(), 0);
 }
 
-/*
-    Implementación de broadcastMessage
-    Para envíar un mensaje a todos los clientes exceptuando al remitente
-*/
-void Server::broadcastMessage(const string& message, const shared_ptr<ClientInfo> clientInfo){
-    for (const auto& [userName, ci] : clientsInfos) {
-        if (ci->socket != clientInfo->socket) {
-            send(ci->socket, message.c_str(), message.size(), 0);
+/* *
+ * Implementación de broadcastMessage
+ * Para envíar un mensaje a todos los clientes exceptuando al remitente
+ */
+void Server::broadcastMessage(const shared_ptr<ClientInfo> client_info, const string& message){
+    for (const auto& [username, ci] : clients_infos) {
+        if (ci->getSocket() != client_info->getSocket()) {
+            send(ci->getSocket(), message.c_str(), message.size(), 0);
         }
     }
 }
 
-/* -------------------- Métodos para manejar Json -------------------- */
+/* *
+ * Implementación de handlejson
+ * Para leer el json recibido y generar una respuesta de ser necesario
+ */
 
-/*
-    Implementación de handlejson
-    Para leer el json recibido y generar una respuesta de ser necesario
-*/
-void Server::handleJson(const string& message, shared_ptr<ClientInfo> clientInfo){    
+void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_info) {    
     try{
-        json jason = json::parse(message);
-        string type = jason["type"];
-        if(type == "IDENTIFY"){
-            handleIdentify(jason, clientInfo);
-        }else if(type == "STATUS"){
-            handleStatus(jason, clientInfo);
-        }else if(type == "USERS"){
-            handleUsers(clientInfo);
-        }else if(type == "TEXT"){
-            handleText(jason, clientInfo);
-        }else if(type == "PUBLIC_TEXT"){
-            handlePublicText(jason, clientInfo);
-        }else if(type == "NEW_ROOM"){
+        json recived_json = json::parse(message);
+        cout << recived_json.dump(4) << endl; 
+        string type = recived_json["type"];
+        if(type == "IDENTIFY") {
+            handleIdentify(recived_json, client_info);
+        } else if(type == "STATUS") {
+            handleStatus(recived_json, client_info);
+        } else if(type == "USERS") {
+            handleUsers(client_info);
+        } else if(type == "TEXT") {
+            handleText(recived_json, client_info);
+        } else if(type == "PUBLIC_TEXT") {
+            handlePublicText(recived_json, client_info);
+        } else if(type == "NEW_ROOM") {
             //Falta implementar
-        }else if(type == "INVITE"){
+        } else if(type == "INVITE") {
             //Falta implementar
-        }else if(type == "JOIN_ROOM"){
+        } else if(type == "JOIN_ROOM") {
             //Falta implementar
-        }else if(type == "ROOM_TEXT"){
+        } else if(type == "ROOM_TEXT") {
             //Falta implementar
-        }else if(type == "LEAVE_ROOM"){
+        } else if(type == "LEAVE_ROOM") {
             //Falta implementar
-        }else if(type == "DISCONNECT"){
-            //Falta implementar caso "LEFT_ROOM"
-            handleDisconnect(clientInfo);
-        }else{
-            notDefinedJson(clientInfo);
+        } else if(type == "DISCONNECT") {
+            //Falta implementar caso "LEAVE_ROOM"
+            handleDisconnect(client_info);
+        } else {
+           sendInvalid(client_info); 
         }
     }catch(const json::exception& e){
-        notDefinedJson(clientInfo);
+        sendInvalid(client_info);
     }
 }
 
-/*
-    Implementación de handleIdentify
-    Genera mensajes para responder a la solicitud de identificación
-*/
-void Server::handleIdentify(const json& jason, shared_ptr<ClientInfo> clientInfo){    
-    string username = jason["username"];
+/* ------------------------------ Send Invalid ------------------------------ */
+
+/* *
+ * Implementación de sendInvalid.
+ * Para mandar un mensaje de Json inválido al cliente.
+ */
+void Server::sendInvalid(shared_ptr<ClientInfo> client_info) {
+        json invalid = JsonMaker::makeInvalid();
+        sendToClient(client_info, invalid.dump());
+        disconnect(client_info);
+}
+
+/* ------------------------------ Identify ------------------------------ */
+/* *
+ * Implementación de handleIdentify.
+ * Para validar la solicitud de identificación.
+ */
+void Server::handleIdentify(const json& recived_json, shared_ptr<ClientInfo> client_info) {
+    string username = recived_json["username"];
+
     if(username.empty() || username.length() > 8){
-        notDefinedJson(clientInfo);
+        sendInvalid(client_info);
         return;
     }
 
-    string message;
+    json IdentifyResult;
 
-    {
-        //Verifica que el username sea único
-        auto it = clientsInfos.find(jason["username"]);
-        if(it != clientsInfos.end()){
-            json exists;
-            exists["type"] = "RESPONSE";
-            exists["operation"] = "IDENTIFY";
-            exists["result"] = "USER_ALREADY_EXISTS";
-            exists["extra"] = username;
-
-            sendClient(exists.dump(), clientInfo);
-            return;
-        }
-        //Asigna el username al cliente que lo envió
-        clientInfo->userName = username;
-
-        //Crea el mensaje de respuesta
-        json success;
-        success["type"] = "RESPONSE";
-        success["operation"] = "IDENTIFY";
-        success["result"] = "SUCCESS";
-        success["extra"] = clientInfo->userName;
-        sendClient(success.dump(), clientInfo);
-
-        //Añade al cliente a los clientes registrados en el servidor
-    {
-        lock_guard<mutex> lock(mtx);
-        clientsInfos[clientInfo->userName] = clientInfo;
+    auto it = clients_infos.find(username);
+    if(it != clients_infos.end()){
+        IdentifyResult = JsonMaker::makeIdentifyUserExists(username);
+        sendToClient(client_info, IdentifyResult.dump());
+        client_info->closeSocket();
+        return;
     }
 
-        //Notifica a otros clientes sobre el nuevo usuario
-        json newUser;
-        newUser["type"] = "NEW_USER";
-        newUser["username"] = clientInfo->userName;
-        broadcastMessage(newUser.dump(), clientInfo);
-    }
+    client_info->setUsername(username);
+    IdentifyResult = JsonMaker::makeIdentifySuccess(username);
+    sendToClient(client_info, IdentifyResult.dump());
+
+    clients_infos[client_info->getUsername()] = client_info;
+
+    broadcastMessage(client_info, JsonMaker::makeIdentifyAdvice(username).dump());
 }
 
+/* ------------------------------ Status ------------------------------ */
 
-/*
-    Implementación de handleStatus.
-    Maneja la solicitud para cambiar el nombre.
-*/
-void Server::handleStatus(const json& jason, shared_ptr<ClientInfo> clientInfo){
-        string stat = jason["status"];
-        if(clientInfo->statusToString() == "UNKNOWN"){
-            notDefinedJson(clientInfo);
-            return;
-        }
+/* *
+ * Implementación de handleStatus.
+ * Maneja la llegada de una solicitud de cambio de estado.
+ */
+void Server::handleStatus(const json& recived_json, shared_ptr<ClientInfo> client_info) {
+    string status = recived_json["status"];
+        cout << status << endl;
 
-        if(stat == clientInfo->statusToString())
-            return;
-        
-        clientInfo->setStatus(stat);
-
-        json newStatus;
-        newStatus["type"] = "NEW_STATUS";
-        newStatus["username"] = clientInfo->userName;
-        newStatus["status"] = stat;
-        broadcastMessage(newStatus.dump(), clientInfo);
+    if(!validStatus(status)){
+        cout << "invalid status" << endl;
+        sendInvalid(client_info);
+        return;
+    }
+    if(!validStatus(client_info->statusToString())){
+        cout << client_info->statusToString() << endl;
+        sendInvalid(client_info);
+        return;
     }
 
-/*
-    Implementación de handleUsers.
-    Maneja la solicitud para ver la lista de usuarios.
-*/
+    if(status == client_info->statusToString())
+        return;
 
-void Server::handleUsers(const shared_ptr<ClientInfo> clientInfo){
-        json userList;
-        userList["type"] = "USER_LIST";
-        unordered_map<string, string> users;
-        for(auto& [userName, ci] : clientsInfos)
-            users[userName] = ci->statusToString();
-        userList["users"] = users;
-        sendClient(userList.dump(4), clientInfo);
-    }
+    client_info->setStatus(status);
+    json statusResult = JsonMaker::makeStatusAdvice(client_info->getUsername(), status);
+    broadcastMessage(client_info, statusResult.dump());
+}
 
-/*
-    Implementación de handleText.
-    Maneja la solicitud para enviar un mensaje privado a otro usuario.
-*/
-void Server::handleText(const json& jason, const shared_ptr<ClientInfo> clientInfo){
-    json txt;
-    auto it = clientsInfos.find(jason["username"]);
-    if(it != clientsInfos.end()){
-        txt["type"] = "TEXT_FROM";
-        txt["username"] = clientInfo->userName;
-        txt["text"] = jason["text"];
-        sendClient(txt.dump(), it->second);
+bool Server::validStatus(string status) {
+    return (status == "ACTIVE" || status == "AWAY" || status == "BUSY" );
+}
+/* ------------------------------ Users ------------------------------ */
+
+/* *
+ * Implementación de handleUsers.
+ * Maneja la llegada de una solicitud para mostrar a los usuarios conectados.
+ */
+void Server::handleUsers(const shared_ptr<ClientInfo> client_info) {
+    unordered_map<string, string> users_connected;
+    for(auto& [userName, ci] : clients_infos)
+        users_connected[userName] = ci->statusToString();
+    json users = JsonMaker::makeUsersConnected(users_connected);
+    sendToClient(client_info, users.dump());
+}
+
+/* ------------------------------ Text ------------------------------ */
+
+/* *
+ * Implementación de handleText.
+ * Maneja la llegada de una solicitud de mensaje privado.
+ */
+void Server::handleText(const json& recived_json, const shared_ptr<ClientInfo> client_info) {
+    json text;
+    auto it = clients_infos.find(recived_json["username"]);
+    if(it != clients_infos.end()){
+        text = JsonMaker::makeTextFrom(client_info->getUsername(), recived_json["text"]);
+        sendToClient(it->second, text.dump());
     }else{
-        txt["type"] = "RESPONSE";
-        txt["operation"] = "TEXT";
-        txt["result"] = "NO_SUCH_USER";
-        txt["extra"] = jason["username"];
-        sendClient(txt.dump(), clientInfo);
+        cout << "no" << endl;
+        text = JsonMaker::makeTextNoUser(recived_json["username"]);
+        sendToClient(client_info, text.dump());
     }    
 }
 
-/*
-    Implementación de handlePublicText
-    Maneja la llegada de un mensaje
-*/
-void Server::handlePublicText(const json& jason, const shared_ptr<ClientInfo> clientInfo){
-    //Crea el json para el mensaje
-    json pTFrom;
-    pTFrom["type"] = "PUBLIC_TEXT_FROM";
-    pTFrom["username"] = clientInfo->userName;
-    pTFrom["text"] = jason["text"];
+/* ------------------------------ Public text ------------------------------ */
 
-    //Envía el json
-    broadcastMessage(pTFrom.dump(), clientInfo);
+/* *
+ * Implementación de handlePublicText.
+ * Maneja la llegada de un mensaje público.
+ */
+void Server::handlePublicText(const json& recived_json, const shared_ptr<ClientInfo> client_info) {
+    json public_text = JsonMaker::makePublicText(client_info->getUsername(), recived_json["text"]);
+    broadcastMessage(client_info, public_text.dump());
 }
 
-/*
-    Implementación de handleDisconnect
-    Para notificar la desconexión al cliente
-*/
-void Server::handleDisconnect(shared_ptr<ClientInfo> clientInfo){
-    //Prepara el mensaje de la desconexión
-    json disconnectAdvise;
-    disconnectAdvise["type"] = "DISCONNECTED";
-    disconnectAdvise["username"] = clientInfo->userName;
-    broadcastMessage(disconnectAdvise.dump(), clientInfo);
-    disconnect(clientInfo);
-}
+/* ------------------------------ Disconnect ------------------------------ */
 
-/*
-    Implementación de handleIdentify.
-    Genera una respuesta ante un Json no implementado correctamente.
-*/
-void Server::notDefinedJson(shared_ptr<ClientInfo> clientInfo){
-    json notDefined;
-    notDefined["type"] = "RESPONSE";
-    notDefined["operation"] = "INVALID";
-    notDefined["result"] = "INVALID";
-    sendClient(notDefined.dump(), clientInfo);
-    disconnect(clientInfo);
+/* *
+ * Implementación de handleDisconnect.
+ * Maneja la llegada de una solicitud de desconexión.
+ */
+void Server::handleDisconnect(shared_ptr<ClientInfo> client_info) {
+    json disconnect_json = JsonMaker::makeDisconnectAdvice(client_info->getUsername());
+    broadcastMessage(client_info, disconnect_json.dump());
+    disconnect(client_info);
 }
