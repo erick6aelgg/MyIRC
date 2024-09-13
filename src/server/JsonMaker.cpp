@@ -304,7 +304,7 @@ json JsonMaker::makeRoomTextFrom(string roomname, string username, string text) 
 
 /* *
  * Implementación de makeNoRoomTextFrom.
- * Regresa un JSON que incluye texto y será enviado a un cuarto.
+ * Regresa un JSON avisando que no existe ese cuarto.
  */
 json JsonMaker::makeNoRoomTextFrom(string roomname) {
     return responseNoRoom("ROOM_TEXT", roomname);
@@ -312,7 +312,7 @@ json JsonMaker::makeNoRoomTextFrom(string roomname) {
 
 /* *
  * Implementación de makeRoomTextNotJoined.
- * Regresa un JSON que incluye texto y será enviado a un cuarto.
+ * Regresa un JSON avisando que el usuario no se unió a ese cuarto.
  */
 json JsonMaker::makeRoomTextNotJoined(string roomname) {
     return reponseNotJoined("ROOM_TEXT", roomname);
@@ -320,6 +320,10 @@ json JsonMaker::makeRoomTextNotJoined(string roomname) {
 
 /* ------------------------------ LeftRoom ------------------------------ */
 
+/* *
+ * Implementación de makeLeftAdvice.
+ * Regresa un JSON que advierte la salida de un usuario del cuarto.
+ */
 json JsonMaker::makeLeftAdvice(string roomname, string username) {
     json left_advice;
     left_advice["type"] = "LEFT_ROOM";
@@ -328,10 +332,18 @@ json JsonMaker::makeLeftAdvice(string roomname, string username) {
     return left_advice;
 }
 
+/* *
+ * Implementación de makeNoRoomLeft.
+ * Regresa un JSON avisando que no existe ese cuarto.
+ */
 json JsonMaker::makeNoRoomLeft(string roomname) {
     return responseNoRoom("LEAVE_ROOM", roomname);
 }
 
+/* *
+ * Implementación de makeRoomLeftNotJoined.
+ * Regresa un JSON avisando que el usuario no se unió a ese cuarto.
+ */
 json JsonMaker::makeRoomLeftNotJoined(string roomname) {
     return reponseNotJoined("LEAVE_ROOM", roomname);
 }
