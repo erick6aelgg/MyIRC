@@ -177,7 +177,9 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
         } else if(type == "INVITE") {
             handleInvite(recived_json, client_info);
         } else if(type == "JOIN_ROOM") {
-            //Falta implementar
+            handleJoinRoom(recived_json, client_info);
+        }else if(type == "ROOM_USER_LIST") {
+            handleRoomUsers(recived_json, client_info);
         } else if(type == "ROOM_TEXT") {
             //Falta implementar
         } else if(type == "LEAVE_ROOM") {
@@ -367,6 +369,10 @@ void Server::handleInvite(const json& recived_json, const shared_ptr<ClientInfo>
 
 /* ------------------------------ Join Room ------------------------------ */
 
+/* *
+ * Implementación de handleJoinRoom.
+ * Maneja la petición de unirse a un cuarto.
+ */
 void Server::handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
     string roomname = recived_json["roomname"];
     json join_result;
@@ -384,6 +390,31 @@ void Server::handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> cli
     
     sendToClient(client_info, join_result.dump());    
 }
+
+/* ------------------------------ Room Users ------------------------------ */
+
+/* *
+ * Implementación de handleRoomUsers.
+ * Maneja la petición de unirse mostrar los usuarios de un cuarto.
+ */
+void Server::handleRoomUsers(const json& recived_json,const shared_ptr<ClientInfo> client_info) {
+    string roomname = recived_json["roomname"];
+    json room_user_result;
+
+    auto it = rooms.find(roomname);
+    if(it != rooms.end()){
+        if(it->second->searchUser(client_info)){
+            room_user_result = JsonMaker::makeRoomUsers(roomname, it->second->usersInRoom());
+        }else{
+            room_user_result = JsonMaker::makeRoomUsersNotJoined(roomname);
+        }
+    }else{
+        room_user_result = JsonMaker::makeUsersNoRoom(roomname);
+    }
+    
+    sendToClient(client_info, room_user_result.dump());
+}
+
 
 /* ------------------------------ Disconnect ------------------------------ */
 

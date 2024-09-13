@@ -57,6 +57,7 @@ class Server {
         void handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleInvite(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
+        void handleRoomUsers(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleDisconnect(shared_ptr<ClientInfo> client_info);
 
     public:
