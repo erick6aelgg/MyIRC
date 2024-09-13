@@ -318,6 +318,24 @@ json JsonMaker::makeRoomTextNotJoined(string roomname) {
     return reponseNotJoined("ROOM_TEXT", roomname);
 }
 
+/* ------------------------------ LeftRoom ------------------------------ */
+
+json JsonMaker::makeLeftAdvice(string roomname, string username) {
+    json left_advice;
+    left_advice["type"] = "LEFT_ROOM";
+    left_advice["roomname"] = roomname;
+    left_advice["username"] = username;
+    return left_advice;
+}
+
+json JsonMaker::makeNoRoomLeft(string roomname) {
+    return responseNoRoom("LEAVE_ROOM", roomname);
+}
+
+json JsonMaker::makeRoomLeftNotJoined(string roomname) {
+    return reponseNotJoined("LEAVE_ROOM", roomname);
+}
+
 /* ------------------------------ Disconnect ------------------------------ */
 
 /* *

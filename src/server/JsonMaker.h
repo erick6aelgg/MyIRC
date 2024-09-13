@@ -57,6 +57,10 @@ class JsonMaker {
         static json makeNoRoomTextFrom(string roomname);
         static json makeRoomTextNotJoined(string roomname);
 
+        static json makeLeftAdvice(string roomname, string username);
+        static json makeNoRoomLeft(string roomname);
+        static json makeRoomLeftNotJoined(string roomname);
+
         static json makeDisconnectAdvice(string username);
 };
 
