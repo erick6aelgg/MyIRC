@@ -34,6 +34,10 @@ bool Room::searchUser(shared_ptr<ClientInfo> client_info) {
     return false;
 }
 
+unordered_map<string, shared_ptr<ClientInfo>> Room::clientsInRoom(){
+    return users_in_room;
+}
+
 unordered_map<string, string> Room::usersInRoom(){
     unordered_map<string, string> users_status;
     for(auto& [username, ci] : users_in_room)
