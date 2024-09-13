@@ -98,7 +98,6 @@ void Server::handleClient(shared_ptr<ClientInfo> client_info) {
 void Server::disconnect(shared_ptr<ClientInfo> client_info) {
     //Quita al cliente de los clientes registrados 
     auto it = clients_infos.find(client_info->getUsername());
-    
     if(it != clients_infos.end())
         clients_infos.erase(it); 
 
@@ -156,9 +155,9 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
         } else if(type == "PUBLIC_TEXT") {
             handlePublicText(recived_json, client_info);
         } else if(type == "NEW_ROOM") {
-            //Falta implementar
+            handleNewRoom(recived_json, client_info);
         } else if(type == "INVITE") {
-            //Falta implementar
+            handleInvite(recived_json, client_info);
         } else if(type == "JOIN_ROOM") {
             //Falta implementar
         } else if(type == "ROOM_TEXT") {
@@ -302,7 +301,7 @@ void Server::handlePublicText(const json& recived_json, const shared_ptr<ClientI
  * Implementación de handleNewRoom.
  * Maneja la petición de crear un cuarto.
  */
-void Server::handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo> client_info) {
+void Server::handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
     json room_response;
     string room_name = recived_json["roomname"];
     auto it = rooms.find(room_name);
@@ -315,6 +314,40 @@ void Server::handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo
     }
 
     sendToClient(client_info, room_response);
+}
+
+/* ------------------------------ Invite ------------------------------ */
+
+/* *
+ * Implementación de handleInvite.
+ * Maneja la petición de invitar otros usuarios a un cuarto.
+ */
+void Server::handleInvite(const json& recived_json, const shared_ptr<ClientInfo> client_info) {
+    json invite_result; 
+    string roomname = recived_json["roomname"];
+    vector<string> usernames = recived_json["usernames"].get<vector<string>>();
+    
+    auto it = rooms.find(roomname);
+    if(it == rooms.end()){
+        invite_result = JsonMaker::makeInviteNoRoom(roomname);
+        sendToClient(client_info, invite_result.dump());
+        return;
+    }
+        
+    for(string username : usernames) {
+        auto ite = clients_infos.find(username);
+        if(ite == clients_infos.end()){
+            invite_result = JsonMaker::makeInviteNoUser(username);
+            sendToClient(client_info, invite_result.dump());
+            return;
+        }
+    }
+
+    invite_result = JsonMaker::makeInvitation(client_info->getUsername(), roomname);
+    for(string username : usernames){
+        auto ite = clients_infos.find(username);
+        sendToClient(ite->second, invite_result.dump());
+    }
 }
 
 /* ------------------------------ Disconnect ------------------------------ */

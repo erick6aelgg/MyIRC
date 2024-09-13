@@ -52,7 +52,8 @@ class Server {
         void handleUsers(const shared_ptr<ClientInfo> client_info);
         void handleText(const json& recived_json, const shared_ptr<ClientInfo> client_info);
         void handlePublicText(const json& recived_json, const shared_ptr<ClientInfo> client_info);
-        void handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo> client_info);
+        void handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
+        void handleInvite(const json& recived_json,const shared_ptr<ClientInfo> client_info);
         void handleDisconnect(shared_ptr<ClientInfo> client_info);
 
     public:
