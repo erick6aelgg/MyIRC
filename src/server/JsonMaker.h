@@ -1,0 +1,38 @@
+/* *
+ * Cabecera de JsonMaker, para crear JSON para envíar a los clientes.
+ */
+
+#ifndef JSONMAKER_H
+#define JSONMAKER_H
+
+#include "ClientInfo.h"
+
+#include <string>
+#include <memory>
+#include <unordered_map>
+#include "../../lib/json.hpp"
+
+using namespace std;
+using json = nlohmann::json;
+
+class JsonMaker {
+    public:
+        static json makeInvalid();
+
+        static json makeIdentifySuccess(string username);
+        static json makeIdentifyUserExists(string username);
+        static json makeIdentifyAdvice(string username);
+
+        static json makeStatusAdvice(string username, string status);
+
+        static json makeUsersConnected(unordered_map<string, string> users_connected);
+
+        static json makeTextFrom(string username, string text);
+        static json makeTextNoUser(string username);
+
+        static json makePublicText(string username, string text);
+
+        static json makeDisconnectAdvice(string username);
+};
+
+#endif

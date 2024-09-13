@@ -1,0 +1,144 @@
+/* *
+ * Cabecera de JsonMaker, para crear JSON para envíar a los clientes.
+ */
+
+#include "JsonMaker.h"
+
+#include "../../lib/json.hpp"
+
+/* ------------------------------ Invalid ------------------------------ */
+
+/* *
+ * Implementación de makeInvalid.
+ * Regresa un JSON como respuesta ante un Json no implementado correctamente.
+ */
+json JsonMaker::makeInvalid(){
+    json invalid;
+    invalid["type"] = "RESPONSE";
+    invalid["operation"] = "INVALID";
+    invalid["result"] = "INVALID";
+    return invalid;
+}
+
+/* ------------------------------ Identify ------------------------------ */
+
+/* *
+ * Implementación de makeIdentifySuccess.
+ * Regresa un JSON para responder a la solicitud de identificación de manera exitosa.
+ */
+json JsonMaker::makeIdentifySuccess(string username){
+    json success;
+    success["type"] = "RESPONSE";
+    success["operation"] = "IDENTIFY";
+    success["result"] = "SUCCESS";
+    success["extra"] = username;
+    return success;
+}
+
+/* *
+ * Implementación de makeIdentifyUserExists.
+ * Regresa un JSON para responder a la solicitud de identificación 
+ * rechazandola dada la existencia de un usuario con el mismo nombre.
+ */
+json JsonMaker::makeIdentifyUserExists(string username){
+    json exists;
+    exists["type"] = "RESPONSE";
+    exists["operation"] = "IDENTIFY";
+    exists["result"] = "USER_ALREADY_EXISTS";
+    exists["extra"] = username;
+    return exists;
+}
+
+/* *
+ * Implementación de makeIdentifyAdvice.
+ * Regresa un JSON para avisar a los demás usuarios la conexión de uno nuevo.
+ */
+json JsonMaker::makeIdentifyAdvice(string username){
+    json new_user;
+    new_user["type"] = "NEW_USER";
+    new_user["username"] = username;
+    return new_user;
+}
+
+/* ------------------------------ Status ------------------------------ */
+
+/* *
+ * Implementación de makeIdentifyAdvice.
+ * Regresa un JSON para avisar a los demás usuarios el cambio de estado de uno de ellos.
+ */
+json JsonMaker::makeStatusAdvice(string username, string status) {
+        json new_status;
+        new_status["type"] = "NEW_STATUS";
+        new_status["username"] = username;
+        new_status["status"] = status;
+        return new_status;
+    }
+
+/* ------------------------------ Users ------------------------------ */
+
+/* *
+ * Implementación de makeUsersConnected.
+ * Regresa un JSON para mostrar los usuarios conectados.
+ */
+json JsonMaker::makeUsersConnected(unordered_map<string, string> users_connected){
+    json users;
+    users["type"] = "USER_LIST";
+    users["users"] = users_connected;
+    return users;
+}
+
+/* ------------------------------ Text ------------------------------ */
+
+/* *
+ * Implementación de makeTextFrom.
+ * Regresa un JSON para enviar de manera un mensaje privada a un usuario.
+ */
+json JsonMaker::makeTextFrom(string username, string text){
+    json text_from;
+    text_from["type"] = "TEXT_FROM";
+    text_from["username"] = username;
+    text_from["text"] = text;
+    return text_from;
+}
+
+/* *
+ * Implementación de makeTextNoUser.
+ * Regresa un JSON para notificar que no existe el remitente.
+ */
+json JsonMaker::makeTextNoUser(string username){
+    json no_user;
+    no_user["type"] = "RESPONSE";
+    no_user["operation"] = "TEXT";
+    no_user["result"] = "NO_SUCH_USER";
+    no_user["extra"] = username;
+    return no_user;
+}
+
+/* ------------------------------ Públic text ------------------------------ */
+
+/* *
+ * Implementación de makePublicText.
+ * Regresa un JSON para enviar un mensaje de texto público.
+ */
+json JsonMaker::makePublicText(string username, string text){
+    json public_text;
+    public_text["type"] = "PUBLIC_TEXT_FROM";
+    public_text["username"] = username;
+    public_text["text"] = text;
+    return public_text;
+}
+
+/* ------------------------------ Disconnect ------------------------------ */
+
+/* *
+ * Implementación de makeDisconnectAdvice.
+ * Regresa un JSON para notificar la desconexión de un usuario.
+ */
+json JsonMaker::makeDisconnectAdvice(string username){
+    json disconnectAdvice;
+    disconnectAdvice["type"] = "DISCONNECTED";
+    disconnectAdvice["username"] = username;
+    return disconnectAdvice;
+}
+
+
