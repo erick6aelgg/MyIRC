@@ -60,6 +60,7 @@ class Server {
         void handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleRoomUsers(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleRoomText(const json& recived_json,const shared_ptr<ClientInfo> client_info);
+        void handleLeftRoom(const json& recived_json, shared_ptr<ClientInfo> client_info);
         void handleDisconnect(shared_ptr<ClientInfo> client_info);
 
     public:

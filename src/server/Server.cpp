@@ -196,9 +196,8 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
         } else if(type == "ROOM_TEXT") {
             handleRoomText(recived_json, client_info);
         } else if(type == "LEAVE_ROOM") {
-            //Falta implementar
+            handleLeftRoom(recived_json, client_info);
         } else if(type == "DISCONNECT") {
-            //Falta implementar caso "LEAVE_ROOM"
             handleDisconnect(client_info);
         } else {
            sendInvalid(client_info); 
@@ -397,6 +396,7 @@ void Server::handleJoinRoom(const json& recived_json, shared_ptr<ClientInfo> cli
         roomMessage(client_info, JsonMaker::makeJoinedRoom(roomname, client_info->getUsername()).dump(), roomname);
     } else if(!roomExists(roomname)) {
         join_result = JsonMaker::makeJoinNoRoom(roomname);
+        client_info->invitationExpire(roomname);
     } else {
         join_result = JsonMaker::makeJoinNotInvited(roomname);
     }
@@ -431,8 +431,8 @@ void Server::handleRoomUsers(const json& recived_json,const shared_ptr<ClientInf
 /* ------------------------------ Room text ------------------------------ */
 
 /* *
- * Implementación de handleRoomUsers.
- * Maneja la petición de unirse mostrar los usuarios de un cuarto.
+ * Implementación de handleRoomtext.
+ * Maneja la petición de mandar mensajes a los usuarios de un cuarto.
  */
 void Server::handleRoomText(const json& recived_json,const shared_ptr<ClientInfo> client_info) {
     string roomname = recived_json["roomname"];
@@ -454,6 +454,32 @@ void Server::handleRoomText(const json& recived_json,const shared_ptr<ClientInfo
     }
     
     
+}
+
+/* ------------------------------ Left room ------------------------------ */
+
+/* *
+ * Implementación de handleLeftRoom.
+ * Maneja la petición de salida del usuario de un cuarto.
+ */
+void Server::handleLeftRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
+    string roomname = recived_json["roomname"];
+    json room_left_result;
+    auto it = rooms.find(roomname);
+    if(it != rooms.end()){
+        if(it->second->searchUser(client_info)){
+            room_left_result = JsonMaker::makeLeftAdvice(roomname, client_info->getUsername());
+            roomMessage(client_info, room_left_result.dump(), roomname);
+            it->second->eraseUser(client_info);
+            client_info->exitRoom(roomname);
+        }else{
+            room_left_result = JsonMaker::makeRoomLeftNotJoined(roomname);
+            sendToClient(client_info, room_left_result.dump());
+        }
+    }else{
+        room_left_result = JsonMaker::makeNoRoomLeft(roomname);
+        sendToClient(client_info, room_left_result.dump());
+    }
 }
 
 /* ------------------------------ Disconnect ------------------------------ */
