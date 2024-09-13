@@ -6,7 +6,7 @@
 
 using namespace std;
 
-ClientInfo::ClientInfo(int _socket, string _username, Status _status) : socket(_socket), username(_username), status(_status){};
+ClientInfo::ClientInfo(int _socket, string _username, Status _status) : socket(_socket), username(_username), status(_status) {};
 
 ClientInfo::~ClientInfo() {
     close(socket);
@@ -60,10 +60,22 @@ void ClientInfo::closeSocket(){
     close(socket);
 }
 
-void ClientInfo::joinRoom(string roomname){
+void ClientInfo::joinRoom(string roomname) {
     user_rooms.push_back(roomname);
 }
 
-void ClientInfo::exitRoom(string roomname){
+void ClientInfo::exitRoom(string roomname) {
     user_rooms.erase(remove(user_rooms.begin(), user_rooms.end(), roomname), user_rooms.end());
+}
+
+void ClientInfo::invite(string roomname) {
+    invitations.push_back(roomname);
+}
+
+void ClientInfo::invitationExpire(string roomname) {
+    invitations.erase(remove(invitations.begin(), invitations.end(), roomname), invitations.end());
+}
+
+bool ClientInfo::isInvited(string roomname) {
+    return find(invitations.begin(), invitations.end(), roomname) != invitations.end();
 }

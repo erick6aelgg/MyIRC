@@ -20,6 +20,7 @@ class ClientInfo {
         string username;
         Status status;
         vector<string> user_rooms;
+        vector<string> invitations;
 
     public:
         ClientInfo(int _socket, string _username, Status _status);
@@ -38,6 +39,10 @@ class ClientInfo {
         void closeSocket();
         void joinRoom(string roomname);
         void exitRoom(string roomname);
+
+        void invite(string roomname);
+        void invitationExpire(string roomname);
+        bool isInvited(string roomname);
 };
 
 #endif
