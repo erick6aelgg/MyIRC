@@ -22,7 +22,11 @@ string ClientInfo::getUsername() {
 
 Status ClientInfo::getStatus() {
     return status;
-}   
+}
+
+vector<string> ClientInfo::getUserRooms(){
+    return user_rooms;
+}
 
 void ClientInfo::setSocket(int _socket) {
     socket = _socket;
@@ -32,7 +36,7 @@ void ClientInfo::setUsername(string _username) {
     username = _username;
 }
 
-void ClientInfo::stringToStatus(string _status) {
+void ClientInfo::setStatus(string _status) {
     if(_status == "ACTIVE")
         status = Status::ACTIVE;
     else if(_status == "AWAY")
@@ -54,4 +58,12 @@ string ClientInfo::statusToString() {
 
 void ClientInfo::closeSocket(){
     close(socket);
+}
+
+void ClientInfo::joinRoom(string roomname){
+    user_rooms.push_back(roomname);
+}
+
+void ClientInfo::exitRoom(string roomname){
+    user_rooms.erase(remove(user_rooms.begin(), user_rooms.end(), roomname), user_rooms.end());
 }

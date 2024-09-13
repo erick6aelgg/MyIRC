@@ -100,7 +100,13 @@ void Server::disconnect(shared_ptr<ClientInfo> client_info) {
     auto it = clients_infos.find(client_info->getUsername());
     
     if(it != clients_infos.end())
-        clients_infos.erase(it);    
+        clients_infos.erase(it); 
+
+    for(string roomname : client_info->getUserRooms()){
+        auto it = rooms.find(roomname);
+        if(it != rooms.end())
+            it->second->eraseUser(client_info);
+    }
 
     //Desconecta el socket del cliente
     if(client_info->getSocket() != -1)
@@ -303,6 +309,7 @@ void Server::handleNewRoom(const json& recived_json, const shared_ptr<ClientInfo
     if(it != rooms.end()){
         rooms[room_name] = make_shared<Room>(client_info);
         room_response = JsonMaker::makeRoomSuccess(room_name);
+        client_info->joinRoom(room_name);
     }else{
         room_response = JsonMaker::makeRoomExists(room_name);
     }
