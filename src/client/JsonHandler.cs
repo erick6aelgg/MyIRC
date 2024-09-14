@@ -129,6 +129,14 @@ public abstract partial class JsonHandler{
         return SearializeToJson<JsonMessage>(textMessage);
     }
 
+    protected string PrepareNewRoom(string roomName){
+        JsonMessage textMessage = new JsonMessage{
+            type = "NEW_ROOM",
+            roomname = roomName
+        };
+        return SearializeToJson<JsonMessage>(textMessage);
+    }
+
     protected string PrepareDisconnect(){
         Disconnect();
         JsonMessage disconnectMessage = new JsonMessage{
@@ -182,6 +190,14 @@ public abstract partial class JsonHandler{
                 IdentifyResponse(responseMessage);    
             }else if(operation.Equals("TEXT")){
                 PrintGray("No se encontró el siguiente usuario: " + responseMessage.extra);
+            }else if(operation.Equals("NEW_ROOM")){
+                string result = responseMessage.result;
+                string extra = responseMessage.extra;
+                if(result.Equals("SUCCESS")){
+                    PrintGray("¡Se creó el cuarto \"" + extra + "\" con éxito!");
+                }else{
+                    PrintGray("El cuarto \"" + extra + "\" ya existe");
+                }
             }else if(operation.Equals("INVALID")){
                 Console.WriteLine("Operación inválida.");
                 Disconnect();
