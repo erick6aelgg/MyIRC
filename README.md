@@ -1,5 +1,9 @@
 ***Proyecto 1: Internet Relay Chat***
 
+Se utiliza meson como sistema de construcción, aquí un enlace que te ayudará a descargar e instalarlo
+
+    https://mesonbuild.com/Getting-meson.html
+
 Para compilar e instalar ambos programas necesitamos los siguientes dos comandos
 
     meson setup (directorio)
@@ -18,12 +22,15 @@ Para instalar el servidor se utiliza:
 El servidor se guardará en el directorio '/executables'.
 Se ejecuta con:
 
-    ./server "puerto"
+    ./server "Dirección Ip" "puerto"
 
 **Cliente**
 
 Esta escrito en C#.
 Se necesita descargar e instalar "SDK-dotnet" para su uso.
+Aquí puedes encontrar información para su instalación.
+    
+    https://learn.microsoft.com/es-es/dotnet/core/install/linux
 
 Se creará un ejecutable en (directorio)/client tras usar el siguiente comando:
     
@@ -32,3 +39,7 @@ Se creará un ejecutable en (directorio)/client tras usar el siguiente comando:
 Se puede generar en '/executables' utilizando:
 
     meson compile -C (directorio) client_exe
+
+Se ejecuta con:
+
+    ./client "Dirección Ip" "puerto"
