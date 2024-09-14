@@ -91,6 +91,9 @@ public abstract partial class JsonHandler{
 
             if(command.Equals("\\join_room") && parent1 < parent2) 
                 return PrepareJoinRoom(message.Substring(parent1+1, parent2-parent1-1 ));
+
+            if(command.Equals("\\room_users") && parent1 < parent2) 
+                return PrepareRoomUsers(message.Substring(parent1+1, parent2-parent1-1 ));
         }
 
         if(command.Equals("\\disconnect") || command.Equals("\\quit"))
@@ -151,6 +154,14 @@ public abstract partial class JsonHandler{
         return SearializeToJson<JsonMessage>(textMessage);
     }
 
+    protected string PrepareRoomUsers(string roomName){
+        JsonMessage textMessage = new JsonMessage{
+            type = "ROOM_USERS",
+            roomname = roomName
+        };
+        return SearializeToJson<JsonMessage>(textMessage);
+    }
+
     protected string PrepareDisconnect(){
         Disconnect();
         JsonMessage disconnectMessage = new JsonMessage{
@@ -184,6 +195,9 @@ public abstract partial class JsonHandler{
                 HandlePublicText(jm);
             }else if(type.Equals("JOINED_ROOM")){
                 ColoredUserNameMessage(jm.username, "", "se unió al cuarto \"" + jm.roomname + "\"");
+            }else if(type.Equals("ROOM_USER_LIST")){
+                PrintGray("Usuarios en el cuarto: \"" + jm.roomname + "\"");
+                UsersList(jm.users);
             }else if(type.Equals("DISCONNECTED")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
             }else{
@@ -223,6 +237,14 @@ public abstract partial class JsonHandler{
                     PrintGray("El cuarto \"" + extra + "\" no existe");
                 }else{
                     PrintGray("No fuiste invitado al cuarto \"" + extra + "\"");
+                }
+            }else if(operation.Equals("ROOM_USERS")){
+                string result = responseMessage.result;
+                string extra = responseMessage.extra;
+                if(result.Equals("NO_SUCH_ROOM")){
+                    PrintGray("El cuarto \"" + extra + "\" no existe");
+                }else{
+                    PrintGray("No te has unido al cuarto \"" + extra + "\"");
                 }
             }else if(operation.Equals("INVALID")){
                 Console.WriteLine("Operación inválida.");
