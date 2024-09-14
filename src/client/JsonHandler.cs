@@ -49,7 +49,7 @@ public abstract partial class JsonHandler{
     private string SearializeToJson<T>(T t){
         var options = new JsonSerializerOptions
         {
-            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,//Omite los campos en null.
+            DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull //Omite los campos en null.
         };
         return JsonSerializer.Serialize(t, options);
     }
@@ -85,6 +85,9 @@ public abstract partial class JsonHandler{
             int secondSpace = message.IndexOf(' ', parent2+1);
             if(command.Equals("\\text") && secondSpace != -1 && parent1 < parent2) 
                 return PrepareText(message.Substring(parent1+1, parent2-parent1-1 ) , message.Substring(secondSpace+1));
+        
+            if(command.Equals("\\new_room") && parent1 < parent2) 
+                return PrepareNewRoom(message.Substring(parent1+1, parent2-parent1-1 ));
         }
 
         if(command.Equals("\\disconnect") || command.Equals("\\quit"))
@@ -151,7 +154,7 @@ public abstract partial class JsonHandler{
     protected void HandleJson(string serverMessage){
         if(string.IsNullOrEmpty(serverMessage))
             return;
-
+            
         try{
             JsonMessage jm = JsonSerializer.Deserialize<JsonMessage>(serverMessage, JsonContext.Default.JsonMessage);
             string type = jm.type;

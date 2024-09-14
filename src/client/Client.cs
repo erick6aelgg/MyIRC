@@ -178,22 +178,23 @@ public class Client : JsonHandler{
     /* -------------------- Métodos para mostrar los comandos del cliente -------------------- */
 
     private string CommandList(){
-        return "-------------------- --------------------\n" +
+        return "------------------------------ ------------------------------\n" +
                CommandFormat("---Comando---", "---Uso---") +
                CommandFormat("\\status <Estado>", "Cambia el estado del usuario (ACTIVE, AWAY, BUSY).") +
                CommandFormat("\\users", "Muestra la lista de usuarios conectados al servidor.") +
                CommandFormat("\\text <(Destinatario)>", "Envía un mensaje privado a un usuario en el servidor.") +
+               CommandFormat("\\new_room <(Nombre del Cuarto)>", "Se crea un nuevo cuarto.") +
                CommandFormat("\\disconnect", "Desconecta al usuario del servidor.") +
                CommandFormat("\\quit", "Desconecta al usuario del servidor.") +
                CommandFormat("\\help", "Muestra la lista de comandos especiales.") +
-               "\n-------------------- ----------------------------------------------" +
+               "\n------------------------------ -------------------------------------" +
                "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público." +
-               "\nNOTA: Los usuarios para mensaje privado se escriben entre paréntesis." +
-               "\n-------------------------------------------------------------------";
+               "\nNOTA: Los usuarios y cuartos se escriben entre paréntesis." +
+               "\n-------------------------------------------------------------------_";
     }
 
     private string CommandFormat(string command, string use){
-        return string.Format("{0,-25} {1}", command, use) + "\n";
+        return string.Format("{0,-30} {1}", command, use) + "\n";
     }
 
 }
