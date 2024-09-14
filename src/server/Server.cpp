@@ -191,7 +191,7 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
             handleInvite(recived_json, client_info);
         } else if(type == "JOIN_ROOM") {
             handleJoinRoom(recived_json, client_info);
-        }else if(type == "ROOM_USER_LIST") {
+        }else if(type == "ROOM_USERS") {
             handleRoomUsers(recived_json, client_info);
         } else if(type == "ROOM_TEXT") {
             handleRoomText(recived_json, client_info);
@@ -429,6 +429,7 @@ void Server::handleRoomUsers(const json& recived_json,const shared_ptr<ClientInf
     }else{
         room_user_result = JsonMaker::makeUsersNoRoom(roomname);
     }
+        cout << room_user_result.dump() << endl;
     
     sendToClient(client_info, room_user_result.dump());
 }

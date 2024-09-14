@@ -263,13 +263,13 @@ public abstract partial class JsonHandler{
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
                 HandlePublicText(jm);
             }else if(type.Equals("INVITATION")){
-                ColoredUserName(jm.username, "SERVIDOR: Tienes una invitación de: ", " para unirte a \"" + jm.roomname + "\"");
+                ColoredUserNameMessage(jm.username, "SERVIDOR: Tienes una invitación de: ", " para unirte a \"" + jm.roomname + "\"");
             }else if(type.Equals("JOINED_ROOM")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se unió al cuarto \"" + jm.roomname + "\"");
             }else if(type.Equals("ROOM_USER_LIST")){
                 PrintGray("Usuarios en el cuarto: \"" + jm.roomname + "\"");
                 UsersList(jm.users);
-            }else if(type.Equals("PUBLIC_TEXT_FROM")){
+            }else if(type.Equals("ROOM_TEXT_FROM")){
                 HandleRoomText(jm);
             }else if(type.Equals("LEFT_ROOM")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " salió del cuarto \"" + jm.roomname + "\"");
