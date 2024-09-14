@@ -85,7 +85,7 @@ public class Client : JsonHandler{
                     PrintGray("El límite de caracteres es de 512");
                 else if(string.IsNullOrEmpty(usrInput.Trim()))
                     PrintGray("No puedes enviar texto vacío");
-                else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("/help"))
+                else if(!string.IsNullOrEmpty(usrInput.Trim()) && usrInput.Split()[0].Equals("\\help"))
                     PrintGray(CommandList());
                 else if(!string.IsNullOrEmpty(userName))
                     SendMessage(HandleMessage(usrInput));
@@ -96,7 +96,7 @@ public class Client : JsonHandler{
     }
 
     private string HandleMessage(string message){
-        if(!string.IsNullOrEmpty(message) && message.Trim()[0] == '/')
+        if(!string.IsNullOrEmpty(message) && message.Trim()[0] == '\\')
             return Command(message);
         return TextMessage(message);
     }
@@ -157,17 +157,13 @@ public class Client : JsonHandler{
 
         name = Console.ReadLine();
             
-        if(string.IsNullOrEmpty(name)){
+        if(string.IsNullOrEmpty(name))
             Console.WriteLine("No puede dejar este espacio en blanco");
-            Disconnect();
-            return;
-        }
+            
 
-        if(name.Length > 8){
+        if(name.Length > 8)
             Console.WriteLine("No exceda el límite de caracteres");
-            Disconnect();
-            return;
-        }
+            
 
         string messageIdentify = PrepareIdentify(name);
         PrintGray("Esperando respuesta del servidor...");
@@ -184,19 +180,20 @@ public class Client : JsonHandler{
     private string CommandList(){
         return "-------------------- --------------------\n" +
                CommandFormat("---Comando---", "---Uso---") +
-               CommandFormat("/status <Estado>", "Cambia el estado del usuario (ACTIVE, AWAY, BUSY).") +
-               CommandFormat("/users", "Muestra la lista de usuarios conectados al servidor.") +
-               CommandFormat("/text <Destinatario>", "Envía un mensaje a un usuario en el servidor.") +
-               CommandFormat("/disconnect", "Desconecta al usuario del servidor.") +
-               CommandFormat("/quit", "Desconecta al usuario del servidor.") +
-               CommandFormat("/help", "Muestra la lista de comandos especiales.") +
+               CommandFormat("\\status <Estado>", "Cambia el estado del usuario (ACTIVE, AWAY, BUSY).") +
+               CommandFormat("\\users", "Muestra la lista de usuarios conectados al servidor.") +
+               CommandFormat("\\text <(Destinatario)>", "Envía un mensaje privado a un usuario en el servidor.") +
+               CommandFormat("\\disconnect", "Desconecta al usuario del servidor.") +
+               CommandFormat("\\quit", "Desconecta al usuario del servidor.") +
+               CommandFormat("\\help", "Muestra la lista de comandos especiales.") +
                "\n-------------------- ----------------------------------------------" +
                "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público." +
+               "\nNOTA: Los usuarios para mensaje privado se escriben entre paréntesis." +
                "\n-------------------------------------------------------------------";
     }
 
     private string CommandFormat(string command, string use){
-        return string.Format("{0,-20} {1}", command, use) + "\n";
+        return string.Format("{0,-25} {1}", command, use) + "\n";
     }
 
 }

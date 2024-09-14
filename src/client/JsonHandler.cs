@@ -50,12 +50,11 @@ public abstract partial class JsonHandler{
         var options = new JsonSerializerOptions
         {
             DefaultIgnoreCondition = JsonIgnoreCondition.WhenWritingNull,//Omite los campos en null.
-            WriteIndented = true // Realiza una identación.
         };
         return JsonSerializer.Serialize(t, options);
     }
 
-    /* -------------------- Envío de JSON -------------------- */
+    /* -------------------- Manejo de la entrada -------------------- */
 
     /* Método TextMessage. */
     /* Para enviar la entrada de usuario al servidor como un mensaje de texto. */
@@ -70,19 +69,31 @@ public abstract partial class JsonHandler{
     /* Método Command. */
     /* Identifica el comando que solicita el usuario y lo maneja. */
     protected string Command(string message){
-        //Se piensa usar una alternativa para no crear siempre este arreglo.
-        string[] messageArray = message.Split();
-        if(messageArray.Length >= 2 && messageArray[0].Equals("/status"))
-            return PrepareStatus(messageArray[1]);
-        if(messageArray[0].Equals("/users"))
+        message = message.Trim();
+        int firstSpace = message.IndexOf(' ');
+        string command = firstSpace == -1 ? message : message.Substring(0, firstSpace);
+
+        if(command.Equals("\\status"))
+            return PrepareStatus(message.Substring(firstSpace + 1));
+
+        if(command.Equals("\\users"))
             return PrepareUsers();
-        if(messageArray.Length >= 3 && messageArray[0].Equals("/text")) 
-            return PrepareText(messageArray[1], message.Substring(message.IndexOf(' ', message.IndexOf(' ')+1)+1));
-        if(messageArray[0].Equals("/disconnect") || message.Equals("/quit"))
+
+        {
+            int parent1 = message.IndexOf('(');
+            int parent2 = message.IndexOf(')');
+            int secondSpace = message.IndexOf(' ', parent2+1);
+            if(command.Equals("\\text") && secondSpace != -1 && parent1 < parent2) 
+                return PrepareText(message.Substring(parent1+1, parent2-parent1-1 ) , message.Substring(secondSpace+1));
+        }
+
+        if(command.Equals("\\disconnect") || command.Equals("\\quit"))
             return PrepareDisconnect();
 
         return TextMessage(message);
     }
+
+    /* -------------------- Preparar Json a enviar -------------------- */
 
     /* Método PrepareIdentify. */
     /* Prepara la identificación del usuario para enviar al servidor. */
@@ -133,15 +144,13 @@ public abstract partial class JsonHandler{
         if(string.IsNullOrEmpty(serverMessage))
             return;
 
-        JsonMessage jm = JsonSerializer.Deserialize<JsonMessage>(serverMessage, JsonContext.Default.JsonMessage);
-        string type = jm.type;
-        if(type.Equals("RESPONSE")){
-            ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
-            HandleResponse(rm);
-            return;
-        }
-        if(!string.IsNullOrEmpty(userName)){
-            if(type.Equals("NEW_USER")){
+        try{
+            JsonMessage jm = JsonSerializer.Deserialize<JsonMessage>(serverMessage, JsonContext.Default.JsonMessage);
+            string type = jm.type;
+            if(type.Equals("RESPONSE")){
+                ResponseMessage rm = JsonSerializer.Deserialize<ResponseMessage>(serverMessage, JsonContext.Default.ResponseMessage);
+                HandleResponse(rm);
+            }else if(type.Equals("NEW_USER")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ¡", " se ha unido!");
             }else if(type.Equals("NEW_STATUS")){
                 ColoredUserNameStatus(jm.username, jm.status, "SERVIDOR: Se actualizó el estado de ", " a ");
@@ -153,18 +162,34 @@ public abstract partial class JsonHandler{
                 HandlePublicText(jm);
             }else if(type.Equals("DISCONNECTED")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
+            }else{
+                Console.WriteLine("Se desconoce el type, se desconectará por precaución.");
+                Disconnect();
             }
+        }catch(JsonException je){
+            Console.WriteLine($"Error en la recepción del JSON: {je.Message}");
+            Console.WriteLine("Se desconectará por precaución");
+            Disconnect();
         }
     }
     
     /* Método HandleResponse. */
     /* Maneja la respuesta del servidor ante una solicitud especial. */
     private void HandleResponse(ResponseMessage responseMessage){
-        string operation = responseMessage.operation;
-        if(operation.Equals("IDENTIFY")){
-            IdentifyResponse(responseMessage);    
-        }else if(operation.Equals("TEXT")){
-            PrintGray("No se encontró el siguiente usuario: " + responseMessage.extra);
+        try{
+            string operation = responseMessage.operation;
+            if(operation.Equals("IDENTIFY")){
+                IdentifyResponse(responseMessage);    
+            }else if(operation.Equals("TEXT")){
+                PrintGray("No se encontró el siguiente usuario: " + responseMessage.extra);
+            }else if(operation.Equals("INVALID")){
+                Console.WriteLine("Operación inválida.");
+                Disconnect();
+            }
+        }catch(JsonException je){
+            Console.WriteLine($"Error en la recepción del JSON: {je.Message}");
+            Console.WriteLine("Se desconectará por precaución");
+            Disconnect();
         }
     }
 
@@ -175,7 +200,7 @@ public abstract partial class JsonHandler{
             string name = responseMessage.extra;
             userName = name;
             ColoredUserNameMessage(userName, "!Bienvenido " , "!");
-            PrintGray("Escriba \"/help\" para conocer la lista de comandos especiales");
+            PrintGray("Escriba \"\\help\" para conocer la lista de comandos especiales");
         }else{
             Console.WriteLine("El usuario ya existe");
             Disconnect();
