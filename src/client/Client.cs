@@ -184,6 +184,7 @@ public class Client : JsonHandler{
                CommandFormat("\\users", "Muestra la lista de usuarios conectados al servidor.") +
                CommandFormat("\\text <(Destinatario)>", "Envía un mensaje privado a un usuario en el servidor.") +
                CommandFormat("\\new_room <(Nombre del Cuarto)>", "Se crea un nuevo cuarto.") +
+               CommandFormat("\\join_room <(Nombre del Cuarto)>", "Te unes a al cuarto señalado .") +
                CommandFormat("\\disconnect", "Desconecta al usuario del servidor.") +
                CommandFormat("\\quit", "Desconecta al usuario del servidor.") +
                CommandFormat("\\help", "Muestra la lista de comandos especiales.") +
