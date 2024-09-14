@@ -26,7 +26,7 @@ public abstract partial class JsonHandler{
         public string status { get; set; } //Estado del en que estará el usuario
         public string text { get; set; } //Texto que envía el usuario
         public string roomname { get; set; } //Nombre del cuarto
-        public string[] usernames { get; set; } //Lista de nombres usuarios a invitar
+        public List<string> usernames { get; set; } //Lista de nombres usuarios a invitar
 
         public Dictionary<string, string> users { get; set; } //Lista de usuarios SOLO LO USA EL SERVIDOR
     }
@@ -98,6 +98,9 @@ public abstract partial class JsonHandler{
 
             if(command.Equals("\\room_users") && parent1 < parent2) 
                 return PrepareRoomUsers(message.Substring(parent1+1, parent2-parent1-1 ));
+
+            if(command.Equals("\\leave_room") && parent1 < parent2) 
+                return PrepareLeaveRoom(message.Substring(parent1+1, parent2-parent1-1 ));
         }
 
         if(command.Equals("\\disconnect") || command.Equals("\\quit"))
@@ -143,36 +146,44 @@ public abstract partial class JsonHandler{
     }
 
     protected string PrepareNewRoom(string roomName){
-        JsonMessage textMessage = new JsonMessage{
+        JsonMessage newRoom = new JsonMessage{
             type = "NEW_ROOM",
             roomname = roomName
         };
-        return SearializeToJson<JsonMessage>(textMessage);
+        return SearializeToJson<JsonMessage>(newRoom);
     }
 
     protected string PrepareJoinRoom(string roomName){
-        JsonMessage textMessage = new JsonMessage{
+        JsonMessage joinRoom = new JsonMessage{
             type = "JOIN_ROOM",
             roomname = roomName
         };
-        return SearializeToJson<JsonMessage>(textMessage);
+        return SearializeToJson<JsonMessage>(joinRoom);
     }
 
     protected string PrepareRoomUsers(string roomName){
-        JsonMessage textMessage = new JsonMessage{
+        JsonMessage roomUsers = new JsonMessage{
             type = "ROOM_USERS",
             roomname = roomName
         };
-        return SearializeToJson<JsonMessage>(textMessage);
+        return SearializeToJson<JsonMessage>(roomUsers);
     }
 
     protected string PrepareRoomText(string roomName, string txt){
-        JsonMessage textMessage = new JsonMessage{
+        JsonMessage roomText = new JsonMessage{
             type = "ROOM_TEXT",
             roomname = roomName,
             text = txt
         };
-        return SearializeToJson<JsonMessage>(textMessage);
+        return SearializeToJson<JsonMessage>(roomText);
+    }
+
+    protected string PrepareLeaveRoom(string roomName){
+        JsonMessage leaveRoom = new JsonMessage{
+            type = "LEAVE_ROOM",
+            roomname = roomName
+        };
+        return SearializeToJson<JsonMessage>(leaveRoom);
     }
 
     protected string PrepareDisconnect(){
@@ -207,12 +218,14 @@ public abstract partial class JsonHandler{
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
                 HandlePublicText(jm);
             }else if(type.Equals("JOINED_ROOM")){
-                ColoredUserNameMessage(jm.username, "", "se unió al cuarto \"" + jm.roomname + "\"");
+                ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se unió al cuarto \"" + jm.roomname + "\"");
             }else if(type.Equals("ROOM_USER_LIST")){
                 PrintGray("Usuarios en el cuarto: \"" + jm.roomname + "\"");
                 UsersList(jm.users);
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
                 HandleRoomText(jm);
+            }else if(type.Equals("LEFT_ROOM")){
+                ColoredUserNameMessage(jm.username, "SERVIDOR: ", " salió del cuarto \"" + jm.roomname + "\"");
             }else if(type.Equals("DISCONNECTED")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
             }else{
@@ -256,6 +269,8 @@ public abstract partial class JsonHandler{
             }else if(operation.Equals("ROOM_USERS")) {
                 NoRoom_NotJoined(responseMessage);
             }else if(operation.Equals("ROOM_TEXT")) {
+                NoRoom_NotJoined(responseMessage);
+            }else if(operation.Equals("LEAVE_ROOM")) {
                 NoRoom_NotJoined(responseMessage);
             }else if(operation.Equals("INVALID")) {
                 Console.WriteLine("Operación inválida.");
