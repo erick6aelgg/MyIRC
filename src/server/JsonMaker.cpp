@@ -162,7 +162,7 @@ json JsonMaker::makeRoomSuccess(string roomname){
     json room_succes;
     room_succes["type"] = "RESPONSE";
     room_succes["operation"] = "NEW_ROOM";
-    room_succes["result"] = "SUCCES";
+    room_succes["result"] = "SUCCESS";
     room_succes["extra"] = roomname;
     return room_succes;
 }
