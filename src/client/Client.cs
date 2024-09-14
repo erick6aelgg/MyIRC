@@ -184,6 +184,7 @@ public class Client : JsonHandler{
                CommandFormat("\\users", "Muestra la lista de usuarios conectados al servidor.") +
                CommandFormat("\\text <(Destinatario)>", "Envía un mensaje privado a un usuario en el servidor.") +
                CommandFormat("\\new_room <(Nombre del Cuarto)>", "Se crea un nuevo cuarto.") +
+               CommandFormat("\\invite <(Nombre del Cuarto)> <[(usr1) (usr2) ...]>", "Se invita a los uauarios a un cuarto.") +
                CommandFormat("\\join_room <(Nombre del Cuarto)>", "Te unes a al cuarto señalado.") +
                CommandFormat("\\room_users <(Nombre del Cuarto)>", "Muestra los usuarios en un cuarto.") +
                CommandFormat("\\room_text <(Nombre del Cuarto)>", "Envía un mensaje a los usuarios de un cuarto.") +
@@ -194,6 +195,7 @@ public class Client : JsonHandler{
                "\n------------------------------ -------------------------------------" +
                "\nNOTA: Si un comando se escribe mal, se enviará como mensaje público." +
                "\nNOTA: Los usuarios y cuartos se escriben entre paréntesis." +
+               "\nNOTA: Ignorar los pico paréntesis \"<\" y \">\"." +
                "\n-------------------------------------------------------------------_";
     }
 

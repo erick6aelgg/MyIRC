@@ -79,6 +79,10 @@ public abstract partial class JsonHandler{
         if(command.Equals("\\users"))
             return PrepareUsers();
 
+        if(command.Equals("\\invite")){
+            return invitations(message);
+        }
+
         {
             int parent1 = message.IndexOf('(');
             int parent2 = message.IndexOf(')');
@@ -107,6 +111,38 @@ public abstract partial class JsonHandler{
             return PrepareDisconnect();
 
         return TextMessage(message);
+    }
+
+    private string invitations(string message){
+        int parenth1 = message.IndexOf('(');
+        int parenth2 = message.IndexOf(')');
+
+        if(parenth1 > parenth2)
+            return TextMessage(message);
+
+        string roomName = message.Substring(parenth1+1, parenth2-parenth1-1);
+
+        List<string> users = new List<string>();
+        int clasp1 = message.IndexOf('[');
+        int clasp2 = message.IndexOf(']');
+        
+        if(clasp1 > clasp2)
+            return TextMessage(message);
+
+        int i = clasp1 + 1;  
+        while(i != -1){
+            parenth1 = message.IndexOf('(', i);
+            parenth2 = message.IndexOf(')', i);
+            
+            if(parenth1 > parenth2)
+                return TextMessage(message);
+
+            users.Add(message.Substring(parenth1+1, parenth2-parenth1-1));
+
+            i = message.IndexOf(' ', parenth2+1);
+        }
+
+        return PrepareInvite(roomName, users);
     }
 
     /* -------------------- Preparar Json a enviar -------------------- */
@@ -151,6 +187,15 @@ public abstract partial class JsonHandler{
             roomname = roomName
         };
         return SearializeToJson<JsonMessage>(newRoom);
+    }
+
+    protected string PrepareInvite(string roomName, List<string> invitations){
+        JsonMessage invite = new JsonMessage{
+            type = "INVITE",
+            roomname = roomName,
+            usernames = invitations
+        };
+        return SearializeToJson<JsonMessage>(invite);
     }
 
     protected string PrepareJoinRoom(string roomName){
@@ -217,6 +262,8 @@ public abstract partial class JsonHandler{
                 ColoredUserNameMessage(jm.username, "Mensaje de ", ": " + jm.text);
             }else if(type.Equals("PUBLIC_TEXT_FROM")){
                 HandlePublicText(jm);
+            }else if(type.Equals("INVITATION")){
+                ColoredUserName(jm.username, "SERVIDOR: Tienes una invitación de: ", " para unirte a \"" + jm.roomname + "\"");
             }else if(type.Equals("JOINED_ROOM")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se unió al cuarto \"" + jm.roomname + "\"");
             }else if(type.Equals("ROOM_USER_LIST")){
@@ -255,6 +302,14 @@ public abstract partial class JsonHandler{
                     PrintGray("¡Se creó el cuarto \"" + extra + "\" con éxito!");
                 }else{
                     PrintGray("El cuarto \"" + extra + "\" ya existe");
+                }
+            }else if(operation.Equals("INVITE")){
+                string result = responseMessage.result;
+                string extra = responseMessage.extra;
+                if(result.Equals("NO_SUCH_ROOM")){
+                    PrintGray("No se encontró el cuarto \"" + extra + "\"");
+                }else{
+                    PrintGray("No se encontró el usuario: " + extra);
                 }
             }else if(operation.Equals("JOIN_ROOM")){
                 string result = responseMessage.result;
