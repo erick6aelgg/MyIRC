@@ -26,7 +26,7 @@ public abstract partial class JsonHandler{
         public string status { get; set; } //Estado del en que estará el usuario
         public string text { get; set; } //Texto que envía el usuario
         public string roomname { get; set; } //Nombre del cuarto
-        public string usernames { get; set; } //Lista de nombres usuarios a invitar
+        public string[] usernames { get; set; } //Lista de nombres usuarios a invitar
 
         public Dictionary<string, string> users { get; set; } //Lista de usuarios SOLO LO USA EL SERVIDOR
     }
@@ -82,10 +82,14 @@ public abstract partial class JsonHandler{
         {
             int parent1 = message.IndexOf('(');
             int parent2 = message.IndexOf(')');
-            int secondSpace = message.IndexOf(' ', parent2+1);
-            if(command.Equals("\\text") && secondSpace != -1 && parent1 < parent2) 
-                return PrepareText(message.Substring(parent1+1, parent2-parent1-1 ) , message.Substring(secondSpace+1));
-        
+            {
+                int secondSpace = message.IndexOf(' ', parent2+1);
+                if(command.Equals("\\text") && secondSpace != -1 && parent1 < parent2) 
+                    return PrepareText(message.Substring(parent1+1, parent2-parent1-1 ) , message.Substring(secondSpace+1));
+
+                if(command.Equals("\\room_text") && secondSpace != -1 && parent1 < parent2) 
+                    return PrepareRoomText(message.Substring(parent1+1, parent2-parent1-1 ) , message.Substring(secondSpace+1));
+            }
             if(command.Equals("\\new_room") && parent1 < parent2) 
                 return PrepareNewRoom(message.Substring(parent1+1, parent2-parent1-1 ));
 
@@ -162,6 +166,15 @@ public abstract partial class JsonHandler{
         return SearializeToJson<JsonMessage>(textMessage);
     }
 
+    protected string PrepareRoomText(string roomName, string txt){
+        JsonMessage textMessage = new JsonMessage{
+            type = "ROOM_TEXT",
+            roomname = roomName,
+            text = txt
+        };
+        return SearializeToJson<JsonMessage>(textMessage);
+    }
+
     protected string PrepareDisconnect(){
         Disconnect();
         JsonMessage disconnectMessage = new JsonMessage{
@@ -198,6 +211,8 @@ public abstract partial class JsonHandler{
             }else if(type.Equals("ROOM_USER_LIST")){
                 PrintGray("Usuarios en el cuarto: \"" + jm.roomname + "\"");
                 UsersList(jm.users);
+            }else if(type.Equals("PUBLIC_TEXT_FROM")){
+                HandleRoomText(jm);
             }else if(type.Equals("DISCONNECTED")){
                 ColoredUserNameMessage(jm.username, "SERVIDOR: ", " se ha desconectado :c");
             }else{
@@ -238,15 +253,11 @@ public abstract partial class JsonHandler{
                 }else{
                     PrintGray("No fuiste invitado al cuarto \"" + extra + "\"");
                 }
-            }else if(operation.Equals("ROOM_USERS")){
-                string result = responseMessage.result;
-                string extra = responseMessage.extra;
-                if(result.Equals("NO_SUCH_ROOM")){
-                    PrintGray("El cuarto \"" + extra + "\" no existe");
-                }else{
-                    PrintGray("No te has unido al cuarto \"" + extra + "\"");
-                }
-            }else if(operation.Equals("INVALID")){
+            }else if(operation.Equals("ROOM_USERS")) {
+                NoRoom_NotJoined(responseMessage);
+            }else if(operation.Equals("ROOM_TEXT")) {
+                NoRoom_NotJoined(responseMessage);
+            }else if(operation.Equals("INVALID")) {
                 Console.WriteLine("Operación inválida.");
                 Disconnect();
             }
@@ -254,6 +265,16 @@ public abstract partial class JsonHandler{
             Console.WriteLine($"Error en la recepción del JSON: {je.Message}");
             Console.WriteLine("Se desconectará por precaución");
             Disconnect();
+        }
+    }
+
+    protected void NoRoom_NotJoined(ResponseMessage responseMessage){
+        string result = responseMessage.result;
+        string extra = responseMessage.extra;
+        if(result.Equals("NO_SUCH_ROOM")){
+            PrintGray("El cuarto \"" + extra + "\" no existe");
+        }else{
+            PrintGray("No te has unido al cuarto \"" + extra + "\"");
         }
     }
 
@@ -282,6 +303,13 @@ public abstract partial class JsonHandler{
         string usr = jsonMessage.username;
         string msj = jsonMessage.text;
         ColoredUserNameMessage(usr, "", ": " + msj);
+    }
+
+    private void HandleRoomText(JsonMessage jsonMessage){
+        string room = jsonMessage.roomname;
+        string usr = jsonMessage.username;
+        string msj = jsonMessage.text;
+        ColoredUserNameMessage(usr, "["+ room + "]", ": " + msj);
     }
 
     /* -------------------- Colores en la terminal para los usuarios y sus estados -------------------- */
