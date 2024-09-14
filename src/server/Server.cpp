@@ -75,7 +75,7 @@ void Server::start(){
  * Maneja la solicitud del cliente.
  */
 void Server::handleClient(shared_ptr<ClientInfo> client_info) {
-    char buffer[512];
+    char buffer[1024];
     int bytesRead;
     
     //Interacción de un cliente con el resto 
@@ -96,52 +96,52 @@ void Server::handleClient(shared_ptr<ClientInfo> client_info) {
  * Elimina al usuario de los registros.
  */
 void Server::disconnect(shared_ptr<ClientInfo> client_info) {
-    //Quita al cliente de los clientes registrados 
+    //Quita al cliente de los clientes registrados.
     auto it = clients_infos.find(client_info->getUsername());
     if(it != clients_infos.end())
         clients_infos.erase(it); 
-
+    
+    //Lo elimina de todos los cuartos en los que se encontraba.
     for(string roomname : client_info->getUserRooms()){
         auto it = rooms.find(roomname);
-        if(it != rooms.end())
-            it->second->eraseUser(client_info);
+        if(it != rooms.end()){
+            userLeftRoom(roomname, it->second, client_info);
+        }
     }
 
-    //Desconecta el socket del cliente
+    //Desconecta el socket del cliente.
     if(client_info->getSocket() != -1)
         client_info->closeSocket();
 }
 
 /* *
- * Implementación de sendToClient
- * Para enviar mensaje a un cliente en especifico
+ * Implementación de sendToClient.
+ * Para enviar mensaje a un cliente en especifico.
  */
 void Server::sendToClient(const shared_ptr<ClientInfo> client_info, const string& message){
-        cout << message << endl; 
-
     send(client_info->getSocket(), message.c_str(), message.size(), 0);
 }
 
 /* *
- * Implementación de broadcastMessage
- * Para envíar un mensaje a todos los clientes exceptuando al remitente
+ * Implementación de broadcastMessage.
+ * Para envíar un mensaje a todos los clientes exceptuando al remitente y a usuarios no identificados.
  */
 void Server::broadcastMessage(const shared_ptr<ClientInfo> client_info, const string& message){
     for (const auto& [username, ci] : clients_infos) {
-        if (ci->getSocket() != client_info->getSocket()) {
+        if (ci->getSocket() != client_info->getSocket() && !(client_info->getUsername().empty())) {
             send(ci->getSocket(), message.c_str(), message.size(), 0);
         }
     }
 }
 
 /* *
- * Implementación de broadcastMessage
- * Para envíar un mensaje a todos los clientes exceptuando al remitente
+ * Implementación de roomMessage.
+ * Para envíar un mensaje a todos los clientes de un cuarto exceptuando al remitente.
  */
 void Server::roomMessage(const shared_ptr<ClientInfo> client_info, const string& message, const string roomname){
     auto it = rooms.find(roomname);
     for (const auto& [username, ci] : it->second->clientsInRoom()) {
-        if (ci->getSocket() != client_info->getSocket()) {
+        if (ci->getSocket() != client_info->getSocket() && !(client_info->getUsername().empty())) {
             send(ci->getSocket(), message.c_str(), message.size(), 0);
         }
     }
@@ -173,7 +173,7 @@ bool Server::roomExists(string roomname) {
 void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_info) {    
     try{
         json recived_json = json::parse(message);
-        cout << recived_json.dump(4) << endl; 
+        cout << recived_json.dump() << endl; 
         string type = recived_json["type"];
         if(type == "IDENTIFY") {
             handleIdentify(recived_json, client_info);
@@ -200,9 +200,9 @@ void Server::handleJson(const string& message, shared_ptr<ClientInfo> client_inf
         } else if(type == "DISCONNECT") {
             handleDisconnect(client_info);
         } else {
-           sendInvalid(client_info); 
+            sendInvalid(client_info); 
         }
-    }catch(const json::exception& e){
+    } catch(const json::exception& e) {
         sendInvalid(client_info);
     }
 }
@@ -334,6 +334,11 @@ void Server::handlePublicText(const json& recived_json, const shared_ptr<ClientI
 void Server::handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> client_info) {
     json room_response;
     string roomname = recived_json["roomname"];
+    if(roomname.empty() || roomname.length() > 16){
+        sendInvalid(client_info);
+        return;
+    }
+    
     if(!roomExists(roomname)){
         rooms[roomname] = make_shared<Room>(client_info);
         room_response = JsonMaker::makeRoomSuccess(roomname);
@@ -342,7 +347,7 @@ void Server::handleNewRoom(const json& recived_json, shared_ptr<ClientInfo> clie
         room_response = JsonMaker::makeRoomExists(roomname);
     }
 
-    sendToClient(client_info, room_response);
+    sendToClient(client_info, room_response.dump());
 }
 
 /* ------------------------------ Invite ------------------------------ */
@@ -468,10 +473,7 @@ void Server::handleLeftRoom(const json& recived_json, shared_ptr<ClientInfo> cli
     auto it = rooms.find(roomname);
     if(it != rooms.end()){
         if(it->second->searchUser(client_info)){
-            room_left_result = JsonMaker::makeLeftAdvice(roomname, client_info->getUsername());
-            roomMessage(client_info, room_left_result.dump(), roomname);
-            it->second->eraseUser(client_info);
-            client_info->exitRoom(roomname);
+            userLeftRoom(roomname, it->second, client_info);
         }else{
             room_left_result = JsonMaker::makeRoomLeftNotJoined(roomname);
             sendToClient(client_info, room_left_result.dump());
@@ -480,6 +482,16 @@ void Server::handleLeftRoom(const json& recived_json, shared_ptr<ClientInfo> cli
         room_left_result = JsonMaker::makeNoRoomLeft(roomname);
         sendToClient(client_info, room_left_result.dump());
     }
+}
+
+void Server::userLeftRoom(string roomname, shared_ptr<Room> room, shared_ptr<ClientInfo> client_info) {
+    json room_left_result = JsonMaker::makeLeftAdvice(roomname, client_info->getUsername());
+    room->eraseUser(client_info);
+    client_info->exitRoom(roomname);
+    if(room->getNumberOfUsers() <= 0)
+        rooms.erase(roomname);
+    else
+        roomMessage(client_info, room_left_result.dump(), roomname);
 }
 
 /* ------------------------------ Disconnect ------------------------------ */
