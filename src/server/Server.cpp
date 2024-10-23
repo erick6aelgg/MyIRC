@@ -27,7 +27,7 @@ Server::Server(string _ip_address, int _port) : ip_address(_ip_address), port(_p
     server_address.sin_port = htons(port);
     
     //Asocia el socket al puerto
-    if(bind(server_socket, (struct sockaddr*)&server_address, sizeof(server_address)) < 0) {
+    if(::bind(server_socket, (struct sockaddr*)&server_address, sizeof(server_address)) < 0) {
         close(server_socket);
         throw runtime_error("Error al enlazar el socket");
     }
